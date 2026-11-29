@@ -49,6 +49,10 @@ func (cb Checkbox) IsChecked() bool {
 	return cb.checked
 }
 
+func (cb *Checkbox) SetChecked(val bool) {
+	cb.checked = val
+}
+
 func (cb *Checkbox) Draw(screen *ebiten.Image, x, y float64) {
 	cb.x = x
 	cb.y = y

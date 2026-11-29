@@ -16,6 +16,9 @@ type DataManager struct {
 	StealthSystemCalc defs.StealthSystemCalc
 	LevelSysParams    *defs.LevelSystemParameters
 
+	GuardSystemDefs   Registry[id.GuardSystemID, defs.GuardSystemDef]
+	GuardSystemStates Registry[id.GuardSystemID, *state.GuardSystemState]
+
 	MapDefs             map[defs.MapID]defs.MapDef
 	MapStates           map[defs.MapID]*state.MapState
 	MapGenerators       map[string]defs.MapGenerator
@@ -91,6 +94,23 @@ func NewDataManager() *DataManager {
 		ClassDefs:            make(map[defs.ClassDefID]defs.ClassDef),
 		DriveDefs:            make(map[defs.DriveID]defs.DriveDef),
 	}
+
+	// TODO: migrate all to using Registry
+	dataman.GuardSystemDefs = NewRegistry(
+		"GuardSystemDefs",
+		func(v defs.GuardSystemDef) id.GuardSystemID { return v.SystemID },
+		func(v defs.GuardSystemDef) error {
+			return nil
+		},
+	)
+	dataman.GuardSystemStates = NewRegistry(
+		"GuardSystemStates",
+		func(v *state.GuardSystemState) id.GuardSystemID { return v.SystemID },
+		func(v *state.GuardSystemState) error {
+			return nil
+		},
+	)
+
 	return &dataman
 }
 

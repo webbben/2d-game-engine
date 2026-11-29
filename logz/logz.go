@@ -9,14 +9,19 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/fatih/color"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/crashreport"
 )
 
-// MaxRecentLogs is the max number of recent log lines included in a crash report.
-const MaxRecentLogs = 50
+const (
+	// MaxRecentLogs is the max number of recent log lines included in a crash report.
+	MaxRecentLogs = 50
+
+	MaxSilentLogs = 50
+)
 
 var (
 	WarnColor = color.New(color.FgYellow, color.Bold)
@@ -36,7 +41,7 @@ type logCapture struct {
 func (c *logCapture) Write(p []byte) (n int, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, line := range strings.Split(string(p), "\n") {
+	for line := range strings.SplitSeq(string(p), "\n") {
 		if line == "" {
 			continue
 		}
@@ -48,6 +53,12 @@ func (c *logCapture) Write(p []byte) (n int, err error) {
 	return len(p), nil
 }
 
+func (c *logCapture) Clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lines = make([]string, 0)
+}
+
 func (c *logCapture) Lines() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -56,11 +67,16 @@ func (c *logCapture) Lines() []string {
 	return result
 }
 
-var logCaptureBuffer *logCapture
+var (
+	logCaptureBuffer *logCapture
+	silentLogBuffer  *logCapture
+)
 
 func init() {
 	logCaptureBuffer = &logCapture{max: MaxRecentLogs}
 	log.SetOutput(io.MultiWriter(os.Stderr, logCaptureBuffer))
+
+	silentLogBuffer = &logCapture{max: MaxSilentLogs}
 }
 
 func GetRecentLogs() []string {
@@ -143,6 +159,7 @@ func Panicf(formatString string, args ...any) {
 	msg := fmt.Sprintf(formatString, args...)
 	printLogLine(PanicColor.Sprint("[Panic!]"))
 	crashreport.WriteCrashReport(msg, debug.Stack(), GetRecentLogs())
+	DumpSilentBuffer()
 	panic(msg)
 }
 
@@ -150,6 +167,7 @@ func Panicln(category string, args ...any) {
 	msg := fmt.Sprintln(args...)
 	printLogLine(PanicColor.Sprintf("[%s]", category))
 	crashreport.WriteCrashReport(fmt.Sprintf("[%s] %s", category, msg), debug.Stack(), GetRecentLogs())
+	DumpSilentBuffer()
 	panic(msg)
 }
 
@@ -161,11 +179,28 @@ func PanicCtx(category string, msg string, ctx ...any) {
 	ctxMsg := fmt.Sprintln(ctx...)
 	fmt.Println(ctxMsg)
 	crashreport.WriteCrashReport(fmt.Sprintf("[%s] %s", category, msg), debug.Stack(), GetRecentLogs())
+	DumpSilentBuffer()
 	panic(msg)
 }
 
 func Panic(s string) {
 	printLogLine(PanicColor.Sprint("[Panic!]"))
 	crashreport.WriteCrashReport(s, debug.Stack(), GetRecentLogs())
+	DumpSilentBuffer()
 	panic(s)
+}
+
+func Silent(category string, msg string, ctx ...any) {
+	timestamp := fmt.Sprintf("%s T %v", time.Now().Format("2006/01/02 15:04.99"), ebiten.Tick())
+	s := fmt.Sprintf("%s [%s] %s %s", timestamp, category, msg, fmt.Sprintln(ctx...))
+	_, _ = silentLogBuffer.Write([]byte(s))
+}
+
+func DumpSilentBuffer() {
+	fmt.Println("== SILENT BUFFER DUMP ==")
+	for _, l := range silentLogBuffer.Lines() {
+		fmt.Printf("%s\n", l)
+	}
+	fmt.Println("== SILENT BUFFER END ==")
+	silentLogBuffer.Clear()
 }

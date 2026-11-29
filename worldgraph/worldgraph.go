@@ -6,9 +6,9 @@ import (
 	"slices"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/internal/path_finding"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/tiled"
 	"github.com/webbben/2d-game-engine/utils"
 )
@@ -98,6 +98,80 @@ func (wg *WorldGraph) FindPath(from, to defs.MapID) (pathToGoal WorldPath, found
 	}
 
 	return WorldPath{}, false
+}
+
+func (wg *WorldGraph) localDistance(mapID defs.MapID, start, goal model.Coords) (int, bool) {
+	mapData := wg.MapDataCache[mapID]
+	if mapData == nil {
+		logz.PanicCtx("localDistance", "no map data found in cache", mapID)
+	}
+	if len(mapData.CostMap) == 0 {
+		logz.PanicCtx("localDistance", "map data had no cost map", mapID)
+	}
+
+	path, found := path_finding.FindPath(start, goal, mapData.CostMap)
+	if !found {
+		return 0, false
+	}
+
+	return len(path), true
+}
+
+type MapPoint struct {
+	MapID  defs.MapID
+	Coords model.Coords
+}
+
+// GetDistance returns the distance, in tiles, between two points in the world, as though traversed by an entity in the map.
+func (wg *WorldGraph) GetDistance(from, to MapPoint) (int, bool) {
+	if from.MapID == to.MapID {
+		return wg.localDistance(from.MapID, from.Coords, to.Coords)
+	}
+
+	// FindPath only gets you the actual path fro the maps in between From and To. It doesn't know about the paths involved
+	// in the start and finish maps, since it doesn't factor in a specific start and end position.
+	// So, we need to calculate the "first" and "last" legs of the path.
+	path, found := wg.FindPath(from.MapID, to.MapID)
+	if !found {
+		logz.Silent("GetDistance", "no path found:", from.MapID, to.MapID)
+		return 0, false
+	}
+	utils.PanicAssert(len(path.Path) != 0, "path was empty")
+
+	// first leg: distance from start coords to the first edge in the world path.
+	firstStep := path.Path[0]
+	utils.PanicAssert(firstStep.NextEdge != nil, "next edge was nil for first step in path")
+
+	firstLeg, ok := wg.localDistance(from.MapID, from.Coords, firstStep.NextEdge.EdgeCoords)
+	if !ok {
+		// something in the first leg is blocking access to the first edge in the world path
+		logz.Silent("GetDistance", "failed to find first leg path:", from.MapID, from.Coords, firstStep.NextEdge.EdgeCoords)
+		return 0, false
+	}
+
+	// last leg: distance from arrival spawn point in the finish map to the actual finish coords
+	lastStep := path.Path[len(path.Path)-1]
+	utils.PanicAssert(lastStep.NextEdge != nil, "last step's next edge was nil")
+
+	arrivalMapID := lastStep.NextEdge.To
+	utils.PanicAssert(arrivalMapID == to.MapID, "world path doesn't seem to lead to correct target map!")
+	arrivalSpawn := lastStep.NextEdge.ToSpawn
+
+	arrivalNode := wg.Nodes[arrivalMapID]
+	utils.PanicAssert(arrivalNode != nil, "arrival node was nil")
+
+	arrivalCoords, exists := arrivalNode.SpawnPoints[arrivalSpawn]
+	if !exists {
+		logz.PanicCtx("GetDistance", "spawn point not found!", arrivalMapID, arrivalSpawn)
+	}
+
+	lastLeg, ok := wg.localDistance(arrivalMapID, arrivalCoords, to.Coords)
+	if !ok {
+		logz.Silent("GetDistance", "failed to find last leg path:", arrivalMapID, arrivalCoords, to.Coords)
+		return 0, false
+	}
+
+	return firstLeg + path.Distance() + lastLeg, true
 }
 
 // prev: gets you the mapID that came before this mapID
@@ -203,6 +277,15 @@ func (wg *WorldGraph) FindClosestMapType(fromID defs.MapID, mapType defs.MapType
 	return "", false
 }
 
+// FindObject searches the cached map data for an object of the given ID, and returns it if it exists.
+func (wg *WorldGraph) FindObject(mapID defs.MapID, objID int) (tiled.Object, bool) {
+	mapData, exists := wg.MapDataCache[mapID]
+	if !exists {
+		logz.Panicln("FindObject", "map not found in map cache:", mapID)
+	}
+	return mapData.FindObject(objID)
+}
+
 type WorldPath struct {
 	FromMapID defs.MapID
 	ToMapID   defs.MapID
@@ -250,6 +333,16 @@ func (wp WorldPath) Validate() {
 			}
 		}
 	}
+}
+
+// Distance returns the total distance in map paths for each step along this world path.
+// I.e. the approximate "foot travel" distance, in tiles.
+func (wp WorldPath) Distance() int {
+	dist := 0
+	for _, step := range wp.Path {
+		dist += len(step.MapPath)
+	}
+	return dist
 }
 
 // A PathStep represents one map's segment of travel in a WorldPath. Each PathStep assumes you spawn in at a certain point,

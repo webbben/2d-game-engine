@@ -38,7 +38,9 @@ func (g *Game) LoadGame(saveFilePath string) {
 		logz.Panicln("LoadGame", "failed to load save. err:", err)
 	}
 
-	g.InitializeGameWorld(worldInfo.CurrentTime)
+	g.InitializeGameWorld(worldInfo.CurrentTime, defs.WorldInitOptions{
+		AssignGuardPosts: false, // since we are loading an existing save, we don't need to do this
+	})
 
 	x := worldInfo.CurrentMapCoords.X * config.TileSize
 	y := worldInfo.CurrentMapCoords.Y * config.TileSize

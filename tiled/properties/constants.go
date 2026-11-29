@@ -93,6 +93,12 @@ const (
 	PropPatrolOrder = "patrol_order"
 )
 
+// Guard post properties
+const (
+	PropGuardSystemID      = "guard_system_id"
+	PropGuardPostDirection = "guard_post_direction"
+)
+
 // Bed properties
 const (
 	PropCharacterGeneratorID = "characterGeneratorID"

@@ -91,3 +91,8 @@ type DoorState struct {
 	OverrideDestinationMap   defs.MapID
 	OverrideDestinationSpawn *int
 }
+
+type GuardSystemState struct {
+	SystemID    id.GuardSystemID
+	Assignments map[id.CharacterStateID]id.GuardPostID
+}

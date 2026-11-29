@@ -152,7 +152,7 @@ func NewGame() *Game {
 //	Other character states should not be made before calling this, however.
 //
 // In other words, this should only be done once the game is ready to fully launch into the "game universe" and load all characters, maps, etc.
-func (g *Game) InitializeGameWorld(initTime clock.GameTime) {
+func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOptions) {
 	debug.StartTimer("InitializeGameWorld")
 	logz.Println("GAME", "Initializing Game World...")
 	if len(g.Dataman.MapDefs) == 0 {
@@ -173,6 +173,9 @@ func (g *Game) InitializeGameWorld(initTime clock.GameTime) {
 		g.QuestManager,
 		g,
 		playerMenuScreen,
+		world.NewWorldParams{
+			AssignGuardPosts: ops.AssignGuardPosts,
+		},
 	)
 	debug.StopTimer("InitializeGameWorld")
 	debug.ShowAllReports()

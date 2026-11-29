@@ -571,3 +571,17 @@ func (m Map) LineOfSightBlocked(from, to model.Coords, blockingObjects []model.R
 
 	return false
 }
+
+// FindObject returns the object of the given ID from a map, if one exists.
+func (m Map) FindObject(objID int) (Object, bool) {
+	for _, layer := range m.Layers {
+		objs := GetAllObjectsFromLayer(layer)
+		for _, obj := range objs {
+			if obj.ID == objID {
+				return obj, true
+			}
+		}
+	}
+
+	return Object{}, false
+}

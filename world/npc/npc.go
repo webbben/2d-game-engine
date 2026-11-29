@@ -26,6 +26,7 @@ import (
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/screen"
 	"github.com/webbben/2d-game-engine/ui/overlay"
+	"github.com/webbben/2d-game-engine/world/guard"
 	"github.com/webbben/2d-game-engine/worldgraph"
 	"golang.org/x/image/font"
 )
@@ -56,6 +57,8 @@ type WorldContext interface {
 	// Asked as they stand down, because that is the last moment the answer can be had: they are leaving
 	// the session on their way out, and once they're gone nothing can say which side they were on.
 	WonCelebratableFight(charID id.CharacterStateID) bool
+
+	GetAssignedGuardPost(charID id.CharacterStateID) (guard.Post, bool)
 }
 
 type ActiveMapContext interface {

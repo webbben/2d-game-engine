@@ -11,4 +11,7 @@ const (
 type (
 	CharacterStateID string
 	CharacterDefID   string
+
+	GuardSystemID string
+	GuardPostID   string
 )

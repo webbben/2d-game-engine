@@ -128,6 +128,12 @@ type GetEntityAvatarParams struct {
 	// TODO: at some point we should add support for customizing the animation, animation frame, etc
 }
 
+type WorldInitOptions struct {
+	// If true, NPCs with a Role associated with a guard system will be assigned a guard post.
+	// Causes any existing guard post assignments to be reset.
+	AssignGuardPosts bool
+}
+
 // GameScreenContext isn't actually directly used anywhere; we just have it here to keep these functions organized by intended use,
 // and to prevent the other contexts from using them. Screens just have direct access to GameContext.
 type GameScreenContext interface {
@@ -136,7 +142,7 @@ type GameScreenContext interface {
 
 	// NOTE: not ideal that we ref clock in here, but clock doesn't import anything so it works.
 	// we could consider moving types like GameTime into defs, but just gonna leave things as they are for now.
-	InitializeGameWorld(initTime clock.GameTime)
+	InitializeGameWorld(initTime clock.GameTime, ops WorldInitOptions)
 
 	// starts a time lapse. could take an extra update loop or two if the simulation loop is actively doing something; time lapse doesn't occur
 	// until the simulation loop is successfully paused.

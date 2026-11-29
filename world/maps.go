@@ -66,7 +66,7 @@ func (w *World) CreateNewMapState(mapID defs.MapID, customMapStateID string) {
 
 	objLayers := getAllObjectLayers(m.Layers)
 
-	// Get initial items
+	// Process objects in map
 	for _, layer := range objLayers {
 		for _, obj := range layer.Objects {
 			if obj.Ellipse || obj.Text != nil {

@@ -14,10 +14,10 @@ import (
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/quest"
 	"github.com/webbben/2d-game-engine/utils/files"
@@ -57,6 +57,7 @@ type SaveFile struct {
 	MapStates           []state.MapState
 	ShopkeeperStates    []state.ShopkeeperState
 	Quests              QuestStates
+	GuardSystemStates   []state.GuardSystemState
 
 	// events state
 
@@ -151,6 +152,13 @@ func SaveGame(
 	sf.Quests.Completed = comp
 	sf.Quests.Failed = fail
 
+	// GUARD SYSTEMS
+
+	sf.GuardSystemStates = []state.GuardSystemState{}
+	for _, st := range dataman.GuardSystemStates.All() {
+		sf.GuardSystemStates = append(sf.GuardSystemStates, *st)
+	}
+
 	// FUTURE EVENT SCHEDULE
 
 	sf.FutureScheduledEvents = make(map[clock.GameTimestamp][]defs.Event)
@@ -234,6 +242,9 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 	}
 	for _, st := range sf.MapStates {
 		dataman.LoadMapState(st)
+	}
+	for _, st := range sf.GuardSystemStates {
+		dataman.GuardSystemStates.Load(&st)
 	}
 
 	// quest states

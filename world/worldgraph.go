@@ -3,6 +3,7 @@ package world
 import (
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/internal/debug"
@@ -85,6 +86,7 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 	foundSpawn0 := false
 
 	// look for "edges" (door objects)
+	// also register guard system posts
 	for _, obj := range allObjs {
 		if obj.Ellipse || obj.Text != nil {
 			// ellipse objects are just used for planning
@@ -108,8 +110,17 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 			if spawnID == 0 {
 				foundSpawn0 = true
 			}
-			spawnCoords := utils.ConvertPxToTilePos((obj.X), (obj.Y))
+			spawnCoords := utils.ConvertPxToTilePos(obj.X, obj.Y)
 			node.SpawnPoints[spawnID] = spawnCoords
+			continue
+		}
+
+		if objType == object.TypeGuardPost {
+			if mapState.IsGenerated {
+				logz.PanicCtx("buildGraphNode", "found guard post in generated map, which is not allowed.", mapDefID, mapStateID, obj.ID)
+			}
+			coords := utils.ConvertPxToTilePos(obj.X, obj.Y)
+			w.registerGuardPost(obj.ID, mapDefID, coords, objectInfo)
 			continue
 		}
 
@@ -214,4 +225,41 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 	wg.Nodes[mapStateID] = &node
 
 	return discoveredGenMaps
+}
+
+func (w *World) registerGuardPost(objID int, mapID defs.MapID, coords model.Coords, objectInfo tiled.ObjectInfo) {
+	// found a guard post; ensure the guard system associated with it has been created, and add the post to that system
+	guardSystemID, found := properties.GetStringProperty(properties.PropGuardSystemID, objectInfo.AllProps)
+	if !found || guardSystemID == "" {
+		logz.PanicCtx("CreateNewMapState", "guard post found, but no guard system ID was set in its properties.", objID, mapID)
+	}
+	sysID := id.GuardSystemID(guardSystemID)
+	gs, exists := w.GuardSystemManager.GetGuardSystem(sysID)
+	if !exists {
+		// found a new guard system; need to initialize
+		w.GuardSystemManager.NewGuardSystem(sysID)
+		gs, exists = w.GuardSystemManager.GetGuardSystem(sysID)
+		if !exists {
+			logz.Panic("guard system still doesn't exist?")
+		}
+	}
+
+	facing := model.Down
+	facingVal, found := properties.GetStringProperty(properties.PropGuardPostDirection, objectInfo.AllProps)
+	if found {
+		switch facingVal {
+		case "L":
+			facing = model.Left
+		case "R":
+			facing = model.Right
+		case "U":
+			facing = model.Up
+		case "D":
+			facing = model.Down
+		default:
+			logz.Panic("invalid direction value: " + facingVal)
+		}
+	}
+
+	gs.AddPost(mapID, objID, coords, facing)
 }

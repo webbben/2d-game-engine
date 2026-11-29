@@ -9,6 +9,7 @@ import (
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/object"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 type TaskStatus int
@@ -41,6 +42,7 @@ const (
 	TaskPatrol      defs.TaskID = "PATROL"
 	TaskLoop        defs.TaskID = "LOOP"
 	TaskCelebrate   defs.TaskID = "CELEBRATE"
+	TaskGuard       defs.TaskID = "GUARD"
 )
 
 const (
@@ -408,6 +410,64 @@ func NewTaskBase(def defs.TaskDef, name, desc string, owner *NPC) TaskBase {
 	}
 }
 
+func (tb *TaskBase) RouteToMap(mapID defs.MapID, simulation bool) (reachedMap bool) {
+	utils.PanicAssert(mapID != "", "mapID was empty")
+
+	if tb.Owner.CharacterStateRef.CurrentMap == mapID {
+		// already at the map
+		if child := tb.loadChild(); child != nil && child.GetID() == TaskRoute {
+			tb.EndChild()
+		}
+		return true
+	}
+
+	if !tb.HasChild() {
+		tb.RunChild(NewRouteTask(RouteTaskParams{
+			DestinationMapID: mapID,
+		}, tb.Owner, tb.GetPriority()))
+	}
+	child := tb.loadChild()
+
+	// not sure if this will happen or not, and if it does, not sure if it deserves a panic or some other special handling.
+	if child.GetID() != TaskRoute {
+		logz.Warnln("RouteToMap", "child task is not RouteTask, which seems unexpected and possibly a problem. Should this happen?", tb.Owner.WhoAmI())
+	}
+
+	if simulation {
+		child.SimulationUpdate()
+	} else {
+		child.Update()
+	}
+
+	if tb.ChildDone() {
+		if tb.Owner.CharacterStateRef.CurrentMap != mapID {
+			logz.PanicCtx("RouteToMap", "route child finished, but NPC is not at destination map.", tb.Owner.WhoAmI(), tb.Owner.CharacterStateRef.CurrentMap, mapID)
+		}
+		tb.EndChild()
+		return true
+	}
+
+	return false
+}
+
+func (tb *TaskBase) RouteToMapSetupActiveState(mapID defs.MapID) (isRouting bool) {
+	if tb.Owner.CharacterStateRef.CurrentMap == mapID {
+		return false
+	}
+
+	if child := tb.loadChild(); child != nil {
+		child.SetupActiveState()
+		return true
+	}
+
+	logz.PanicCtx(
+		"RouteToMapSetupActiveState",
+		"NPC not in destination map, but no route child existed",
+		tb.Owner.WhoAmI(), tb.Owner.CharacterStateRef.CurrentMap, mapID,
+	)
+	return false
+}
+
 // RouteToStartMap handles routing the NPC to the starting map of this task (as defined in task def) by running a
 // RouteTask through the child slot. Returns true if the NPC has reached the starting map. Put this at the top of
 // an Update function and return early if it returns false, to ensure the NPC makes its way to the start map
@@ -424,36 +484,8 @@ func (tb *TaskBase) RouteToStartMap(simulation bool) (reachedStartMap bool) {
 		return true
 	}
 
-	// NPC is not in the start map yet. Set up the routing task as this task's child.
-	if !tb.HasChild() {
-		startLoc := tb.GetDeclaredStartLocation()
-		if startLoc == nil {
-			panic("start location was nil!")
-		}
-		if startLoc.MapID == "" {
-			panic("start map was empty!")
-		}
-		tb.RunChild(NewRouteTask(RouteTaskParams{DestinationMapID: startLoc.MapID}, tb.Owner, tb.GetPriority()))
-	}
-
-	child := tb.loadChild()
-	if simulation {
-		child.SimulationUpdate()
-	} else {
-		child.Update()
-	}
-
-	if tb.ChildDone() {
-		// double check that NPC is now in correct map
-		if tb.Owner.CharacterStateRef.CurrentMap != tb.GetDeclaredStartLocation().MapID {
-			logz.Println("RouteToStartMap", tb.Owner.CharacterStateRef.CurrentMap, tb.GetDeclaredStartLocation().MapID)
-			logz.Panicln("RouteToStartMap", "RouteTask seems to be done, but the NPC isn't in the starting map still...")
-		}
-		tb.EndChild()
-		return true
-	}
-
-	return false
+	startLoc := tb.GetDeclaredStartLocation()
+	return tb.RouteToMap(startLoc.MapID, simulation)
 }
 
 // RouteToStartMapBgAssist forwards a BackgroundAssist call to the routing child, when the NPC is being routed.
@@ -491,14 +523,8 @@ func (tb *TaskBase) RouteToStartMapSetupActiveState() (isRouting bool) {
 	if tb.InStartMap() {
 		return false
 	}
-	if child := tb.loadChild(); child != nil {
-		child.SetupActiveState()
-		return true
-	}
-	// we expect a routing task to have already started if it's getting called at SetupActiveState
-	logz.Println("RouteToStartMap", tb.Owner.WhoAmI())
-	logz.Panicln("RouteToStartMap", "SetupActiveState called, and NPC not in start map, but routing task wasn't started yet.")
-	return false
+	startLoc := tb.GetDeclaredStartLocation()
+	return tb.RouteToMapSetupActiveState(startLoc.MapID)
 }
 
 func (tb TaskBase) GetDeclaredStartLocation() *defs.TaskStartLocation {

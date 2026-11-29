@@ -37,7 +37,8 @@ const (
 	TypeBed   defs.ObjectType = "BED"
 	TypeChair defs.ObjectType = "CHAIR"
 
-	TypeTaskArea defs.ObjectType = "TASK_AREA"
+	TypeTaskArea  defs.ObjectType = "TASK_AREA"
+	TypeGuardPost defs.ObjectType = "GUARD_POST"
 )
 
 type Object struct {
@@ -838,6 +839,8 @@ func resolveObjectType(objType string) defs.ObjectType {
 		return TypeTaskArea
 	case TypeSign:
 		return TypeSign
+	case TypeGuardPost:
+		return TypeGuardPost
 	default:
 		panic("object type doesn't exist: " + objType)
 	}

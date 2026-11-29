@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"sync/atomic"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/webbben/2d-game-engine/ui/overlay"
 	"github.com/webbben/2d-game-engine/utils"
 	activemap "github.com/webbben/2d-game-engine/world/activeMap"
+	"github.com/webbben/2d-game-engine/world/guard"
 	"github.com/webbben/2d-game-engine/world/npc"
 	"github.com/webbben/2d-game-engine/worldgraph"
 )
@@ -82,6 +84,13 @@ type World struct {
 	// rare and the alternative (a membership index) would be a second copy of the same fact.
 	combatSessions   []*combat.CombatSession
 	combatSessionSeq uint64
+
+	// Manages guard systems in the world
+	GuardSystemManager *guard.Manager
+}
+
+type NewWorldParams struct {
+	AssignGuardPosts bool
 }
 
 // NewWorld returns a World that is ready to run. Assumes that all data definitions and player state has already been loaded/created.
@@ -94,16 +103,18 @@ func NewWorld(
 	questman *quest.QuestManager,
 	gameCtx defs.GameContext,
 	playerMenu screen.Screen,
+	params NewWorldParams,
 ) *World {
 	w := &World{
-		Dataman:        dataman,
-		Audioman:       audioman,
-		EventBus:       eventBus,
-		Screenman:      screenman,
-		Questman:       questman,
-		GameCtx:        gameCtx,
-		playerMenu:     playerMenu,
-		OverlayManager: &overlay.OverlayManager{},
+		Dataman:            dataman,
+		Audioman:           audioman,
+		EventBus:           eventBus,
+		Screenman:          screenman,
+		Questman:           questman,
+		GameCtx:            gameCtx,
+		playerMenu:         playerMenu, // TODO: this probably doesn't need to be directly recorded here, right? why not use the screen manager?
+		OverlayManager:     &overlay.OverlayManager{},
+		GuardSystemManager: guard.NewManager(dataman),
 	}
 
 	// no need to setup things like lighting or post events; active map doesn't exist yet,
@@ -157,12 +168,18 @@ func NewWorld(
 		}
 	}
 
+	// Build world graph and guard posts/systems
+	// Note: guard systems will be created as posts of the same system ID are found
 	w.BuildWorldGraph()
 	if w.WorldGraph == nil {
 		panic("world graph was nil")
 	}
 
 	w.populateNPCMap()
+
+	if params.AssignGuardPosts {
+		w.assignGuardPosts()
+	}
 
 	w.startNpcSimulation()
 
@@ -204,6 +221,84 @@ func (w *World) populateNPCMap() {
 			logz.Panicln("World", "charState didn't have a current map")
 		}
 		w.MapOccupancy[currentMap] = append(w.MapOccupancy[currentMap], charID)
+	}
+}
+
+func (w *World) assignGuardPosts() {
+	w.GuardSystemManager.ResetAllAssignments()
+
+	// map roleIDs to their guard system ID
+	guardSystemIDs := make(map[defs.RoleID]id.GuardSystemID)
+	for sysID, sys := range w.Dataman.GuardSystemDefs.All() {
+		guardSystemIDs[sys.RoleID] = sysID
+	}
+
+	for charID, charState := range w.Dataman.CharacterStates {
+		if charID == id.PlayerStateID {
+			continue
+		}
+		if charState.Temp {
+			// temp (scenario) characters cant be assigned guard posts
+			continue
+		}
+
+		// check if this character has a role ID associated with a guard system
+		for roleID := range charState.Roles {
+			sysID, exists := guardSystemIDs[roleID]
+			if !exists {
+				continue
+			}
+
+			gs, exists := w.GuardSystemManager.GetGuardSystem(sysID)
+			if !exists {
+				logz.Panicln("assignGuardPosts", "guard system not found:", sysID)
+			}
+
+			// find nearest open post for this guard system
+			openPosts := gs.OpenPosts()
+			if len(openPosts) == 0 {
+				// there are no posts available for this guard... are there too many guards for this guard system?
+				logz.Warnln("assignGuardPosts", "no open posts found:", gs.ID, charID)
+				break
+			}
+
+			// we calculate by distance from character's bed to the guard post
+			bedObj, found := w.WorldGraph.FindObject(charState.HomeMapID, charState.HomeMapBedID)
+			if !found {
+				logz.Panicln("assignGuardPosts", "bed object not found:", charState.HomeMapID, charState.HomeMapBedID)
+			}
+
+			from := worldgraph.MapPoint{
+				MapID:  charState.HomeMapID,
+				Coords: utils.ConvertPxToTilePos(bedObj.X, bedObj.Y),
+			}
+
+			closestDist := math.MaxInt
+			var closestPostID id.GuardPostID
+			for _, post := range openPosts {
+				to := worldgraph.MapPoint{
+					MapID:  post.MapID,
+					Coords: post.Coords,
+				}
+				dist, pathFound := w.WorldGraph.GetDistance(from, to)
+				if !pathFound {
+					logz.Silent("assignGuardPosts", "path not found from guard's bed to guard post:", from, to, charID, sysID)
+					continue
+				}
+				if dist < closestDist {
+					closestDist = dist
+					closestPostID = post.ID
+				}
+			}
+
+			// if no post has been found by this point, I guess no path was able to be found from the guard's home to an open post?
+			if closestPostID == "" {
+				logz.Panicln("assignGuardPosts", "no post found?", sysID, charID, from)
+			}
+			gs.Assign(charID, closestPostID)
+			logz.Println("assignGuardPosts", "guard assigned to post:", sysID, charID, closestPostID)
+			break
+		}
 	}
 }
 
@@ -661,4 +756,8 @@ func (w *World) ShowMiscScreen(scr screen.Screen, params any) {
 		logz.Panic("screen was nil!")
 	}
 	w.ActiveMap.ShowMiscScreen(scr, params)
+}
+
+func (w *World) GetAssignedGuardPost(charID id.CharacterStateID) (guard.Post, bool) {
+	return w.GuardSystemManager.GetAssignedPost(charID)
 }
