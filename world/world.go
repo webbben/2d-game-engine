@@ -542,15 +542,11 @@ func (w *World) OnEvent(e defs.Event) {
 		}
 		w.handleEntityDeath(charID)
 	case sysEventCorpseExpired:
-		charIDData, ok := e.Data["charID"]
+		charIDData, ok := e.Data["charID"].(string)
 		if !ok {
-			logz.Panicln("WORLD", "corpse expiry event data was missing charID")
+			logz.Panicln("WORLD", "corpse expiry charID could not be type asserted to string")
 		}
-		charID, ok := charIDData.(id.CharacterStateID)
-		if !ok {
-			logz.Panicln("WORLD", "corpse expiry charID could not be type asserted to CharacterStateID")
-		}
-		w.handleCorpseExpired(charID)
+		w.handleCorpseExpired(id.CharacterStateID(charIDData))
 	case pubsub.SysEventChangeMapOccupancy:
 		if _, ok := e.Data["params"]; ok {
 			params, ok := e.Data["params"].(pubsub.SysEventChangeMapOccupancyParams)

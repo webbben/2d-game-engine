@@ -276,6 +276,10 @@ func (ctx DialogContext) AddItem(itemID defs.ItemID, quantity int) {
 	ctx.GameState.AddItem(itemID, quantity)
 }
 
+func (ctx DialogContext) RemoveItem(itemID defs.ItemID, quantity int) {
+	ctx.GameState.RemoveItem(itemID, quantity)
+}
+
 func (ctx DialogContext) AddRole(roleID defs.RoleID) {
 	ctx.GameState.AddRole(roleID)
 }
@@ -355,4 +359,8 @@ func (ctx DialogContext) InitiateCombat(charStateID, targetCharStateID id.Charac
 
 func (ctx DialogContext) DropItemOnGround(itemID defs.ItemID, quantity int, durability float64) {
 	ctx.GameState.DropItemOnGround(itemID, quantity, durability)
+}
+
+func (ctx DialogContext) GetGameTime() clock.GameTime {
+	return ctx.GameState.GetCurrentGameTime()
 }

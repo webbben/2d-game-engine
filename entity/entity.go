@@ -118,6 +118,9 @@ func (e Entity) RenderOrderY() float64 {
 		// this causes the body to always render below other entities that are alive
 		return e.Y - config.TileSize*2
 	}
+	if e.useCustomY {
+		return e.customRenderOrderY
+	}
 	return e.Y
 }
 
@@ -204,7 +207,7 @@ func (e *Entity) SitInChair(chairObj *object.Object) {
 	e.chairObj = chairObj
 
 	x := chairPos.X
-	y := chairPos.Y + (config.TileSize * 0.5)
+	y := chairPos.Y
 
 	e.SetPositionPx(x, y)
 	e.SetDirection(chairObj.Chair.Direction)
@@ -217,7 +220,9 @@ func (e *Entity) SitInChair(chairObj *object.Object) {
 			Force: true,
 		},
 	})
-	// TODO: probably need to set a customY to ensure that the entity draws on top of the chair
+
+	e.customRenderOrderY = chairObj.Y() + 0.1
+	e.useCustomY = true
 }
 
 func (e *Entity) LeaveChair() {
@@ -245,6 +250,9 @@ func (e *Entity) LeaveChair() {
 
 	e.chairObj.Chair.LeaveChair(e.characterStateRef.ID)
 	e.chairObj = nil
+
+	e.customRenderOrderY = 0
+	e.useCustomY = false
 }
 
 func (e Entity) GetSleepInfo() (bedPos, standPos model.Vec2, bedID int) {
@@ -282,6 +290,10 @@ func (e *Entity) SleepInBed(bedObj *object.Object) {
 	x := bedPos.X
 	y := bedPos.Y + (config.TileSize * 0.9)
 	e.SetPositionPx(x, y)
+
+	// draw below bed
+	e.customRenderOrderY = bedObj.Y() - 0.1
+	e.useCustomY = true
 }
 
 func (e *Entity) LeaveBed() {
@@ -302,6 +314,9 @@ func (e *Entity) LeaveBed() {
 
 	e.bedObj.Bed.LeaveBed(e.characterStateRef.ID)
 	e.bedObj = nil
+
+	e.customRenderOrderY = 0
+	e.useCustomY = false
 }
 
 func (e Entity) DisplayName() string {
@@ -779,6 +794,8 @@ type GeneralProps struct {
 
 type Position struct {
 	X, Y                     float64 `json:"-"` // the exact logical position the entity is at on the map, aka the "anchor position"
+	customRenderOrderY       float64 `json:"-"` // an override for the Y position used when sorting renderables
+	useCustomY               bool    // if true, customRenderOrderY is used for render sorting
 	anchorDrawX, anchorDrawY float64 `json:"-"` // the screen position of the entity's anchor
 	TargetX, TargetY         float64 `json:"-"` // the target position the entity is moving to
 }

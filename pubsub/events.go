@@ -11,6 +11,9 @@ const (
 	// data:
 	// 	- "event" (defs.Event) the event that will be scheduled
 	// 	- "time" (defs.GameTime) the future time when the event should fire. only is specific to the hour.
+	//
+	// 	WARNING: Since future scheduled events may be serialized into JSON in save files, event data must not be read and directly type-asserted to any specific custom types (e.g. alias types for IDs).
+	// 	Data serialized into JSON loses its association with a custom type, and so type assertions would thereafter fail.
 	EventScheduleFutureEvent defs.EventType = "schedule_future_event"
 
 	// General world

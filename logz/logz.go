@@ -29,7 +29,13 @@ var (
 	PanicColor = color.New(color.FgHiRed, color.Bold)
 	TodoColor  = color.RGB(0, 0, 0).Add(color.BgCyan)
 	InfoColor  = color.New(color.FgHiBlue)
+
+	loadedSaveFile string
 )
+
+func RecordLoadSave(filename string) {
+	loadedSaveFile = filename
+}
 
 // ring buffer for capturing recent log lines
 type logCapture struct {
@@ -203,4 +209,8 @@ func DumpSilentBuffer() {
 	}
 	fmt.Println("== SILENT BUFFER END ==")
 	silentLogBuffer.Clear()
+
+	if loadedSaveFile != "" {
+		fmt.Println("Loaded from save file:", loadedSaveFile)
+	}
 }

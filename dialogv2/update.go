@@ -319,7 +319,8 @@ func (ds *DialogSession) Draw(screen *ebiten.Image) {
 		}
 		text.DrawText(screen, opinionString, config.DefaultInfoFont, infoBoxX, infoBoxY, c)
 
-		if ds.opinionHoverRect != nil {
+		if ds.opinionHoverWindow != nil {
+			utils.PanicAssert(ds.opinionHoverRect != nil, "opinionHoverRect was unexpectedly nil")
 			mouseX, mouseY := ebiten.CursorPosition()
 			if ds.opinionHoverRect.Within(mouseX, mouseY) {
 				dx := ds.opinionHoverWindow.Bounds().Dx()

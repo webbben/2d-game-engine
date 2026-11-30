@@ -69,7 +69,7 @@ func (w *World) scheduleCorpseExpiry(charID id.CharacterStateID) {
 	w.EventBus.ScheduleFutureEvent(defs.Event{
 		Type: sysEventCorpseExpired,
 		Data: map[string]any{
-			"charID": charID,
+			"charID": string(charID),
 		},
 	}, expiry)
 	logz.Println("World", "corpse expiry scheduled:", charID, "at", expiry)

@@ -102,3 +102,8 @@ func (g *Game) TravelToMap(mapID defs.MapID, spawnIndex int, hours int) {
 	g.requireWorld()
 	g.World.TravelToMap(mapID, spawnIndex, hours)
 }
+
+func (g *Game) RemoveItem(itemID defs.ItemID, quantity int) {
+	g.requireWorld()
+	g.World.RemoveItem(itemID, quantity)
+}

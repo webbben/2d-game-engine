@@ -387,3 +387,15 @@ func nextRuntimeItemObjID(ms *state.MapState, m tiled.Map) int {
 	}
 	return id
 }
+
+func (w *World) RemoveItem(itemID defs.ItemID, quantity int) {
+	itemState := state.ItemState{
+		DefID:    itemID,
+		Quantity: quantity,
+		// TODO: do we need to set durability? maybe it would be better to not pass item state to this function, since we just need an item ID and quantity.
+	}
+	succ, _ := characterstate.RemoveItemFromInventory(w.Player.CharacterStateRef, itemState, w.Dataman)
+	if !succ {
+		logz.PanicCtx("RemoveItem", "failed to remove item:", itemID, quantity)
+	}
+}

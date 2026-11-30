@@ -6,6 +6,7 @@ import (
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 // Effects are used in places like dialogs and quests. They represent an interface of core effects
@@ -19,6 +20,7 @@ type AddItemEffect struct {
 }
 
 func (e AddItemEffect) Apply(ctx defs.WorldEffectContext) {
+	utils.PanicAssert(e.ItemID != "", "item ID empty")
 	quantity := 1
 	if e.Quantity != nil {
 		quantity = *e.Quantity
@@ -27,6 +29,23 @@ func (e AddItemEffect) Apply(ctx defs.WorldEffectContext) {
 		}
 	}
 	ctx.AddItem(e.ItemID, quantity)
+}
+
+type RemoveItemEffect struct {
+	ItemID   defs.ItemID
+	Quantity *int // defaults to 1
+}
+
+func (e RemoveItemEffect) Apply(ctx defs.WorldEffectContext) {
+	utils.PanicAssert(e.ItemID != "", "item ID empty")
+	quantity := 1
+	if e.Quantity != nil {
+		quantity = *e.Quantity
+		if quantity <= 0 {
+			panic("quantity was <= 0")
+		}
+	}
+	ctx.RemoveItem(e.ItemID, quantity)
 }
 
 type AddRoleEffect struct {

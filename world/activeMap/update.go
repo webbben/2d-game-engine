@@ -7,12 +7,17 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/config"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/entity"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 )
 
 func (m *ActiveMap) Update(blockPlayerChanges bool) {
+	// sort all sortable renderable things on the map
+	// do this after all entities have updated, so that in case they've moved, we've properly sorted them for drawing next
+	// 2026-11-30: Moved this to a defer since we need to make sure an early return never interrupts this; otherwise, weird things can happen.
+	defer m.updateSortedRenderables()
+
 	m.blockPlayerChanges = blockPlayerChanges
 
 	m.daylightFader.Update()
@@ -136,10 +141,6 @@ func (m *ActiveMap) Update(blockPlayerChanges bool) {
 	}
 
 	m.entitySeparation()
-
-	// sort all sortable renderable things on the map
-	// do this after all entities have updated, so that in case they've moved, we've properly sorted them for drawing next
-	m.updateSortedRenderables()
 
 	m.checkPlayerVisibility()
 }

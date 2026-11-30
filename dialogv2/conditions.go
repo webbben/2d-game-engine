@@ -6,6 +6,7 @@ import (
 	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/quest"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 type ConditionDialogMemory struct {
@@ -148,6 +149,7 @@ func (c ConditionHasRole) IsMet(ctx defs.ConditionContext) bool {
 type ConditionQuestStage struct {
 	QuestID                       defs.QuestID
 	NotStarted, Completed, Failed bool
+	Active                        bool // if set, evaluates to true if the quest has been started and is not yet completed or failed
 	StageID                       defs.QuestStageID
 }
 
@@ -155,6 +157,9 @@ func (c ConditionQuestStage) IsMet(ctx defs.ConditionContext) bool {
 	stg, status := ctx.GetQuestStage(c.QuestID)
 	if c.NotStarted {
 		return status == quest.NotStarted
+	}
+	if c.Active {
+		return status == quest.Active
 	}
 	if c.Completed {
 		return status == quest.Completed
@@ -272,4 +277,59 @@ type ConditionNPCOfferingSurrender struct{}
 
 func (c ConditionNPCOfferingSurrender) IsMet(ctx defs.ConditionContext) bool {
 	return ctx.IsNPCOfferingSurrender()
+}
+
+// ConditionTime is for checking the time of day; it is NOT for GameTime; anything related to GameTime should be handled
+// elsewhere, via things like scheduled events, quest stages, etc.
+// If Before and After are left unset, assumes a condition of "Equals"
+type ConditionTime struct {
+	Hour   int
+	Before bool // less than check
+	After  bool // greater than check
+	GEQ    bool
+	LEQ    bool
+
+	// hour is between the hours in the tuple.
+	// values in tuple (A, B) are evaluated as: A <= gt < B
+	// second value is allowed to spill into the next day if needed; in such a case, use values greater than 23
+	// (e.g. 24 = next day midnight/0, 25 = next day 1 AM)
+	Between [2]int
+}
+
+func (c ConditionTime) IsMet(ctx defs.ConditionContext) bool {
+	gt := ctx.GetGameTime()
+
+	if c.Between[0] != 0 || c.Between[1] != 0 {
+		utils.PanicAssert(!c.Before && !c.After && !c.GEQ && !c.LEQ, "invalid time condition")
+		a := c.Between[0]
+		b := c.Between[1]
+		utils.PanicAssert(a >= 0 && a < 24, "invalid between range")
+		utils.PanicAssert(b >= 0 && b < 48, "invalid between range")
+		nextDay := b > 23
+		if nextDay {
+			// time range goes into next day
+			b -= 24
+			return gt.Hour >= a || gt.Hour < b
+		}
+		// both hours are in same day
+		utils.PanicAssert(a < b, "invalid between range")
+		return gt.Hour >= a && gt.Hour < b
+	}
+
+	if c.Before {
+		utils.PanicAssert(!c.After && !c.GEQ && !c.LEQ, "invalid time condition")
+		return gt.Hour < c.Hour
+	}
+	if c.After {
+		utils.PanicAssert(!c.GEQ && !c.LEQ, "invalid time condition")
+		return gt.Hour > c.Hour
+	}
+	if c.GEQ {
+		utils.PanicAssert(!c.LEQ, "invalid time condition")
+		return gt.Hour >= c.Hour
+	}
+	if c.LEQ {
+		return gt.Hour <= c.Hour
+	}
+	return gt.Hour == c.Hour
 }

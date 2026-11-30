@@ -24,6 +24,9 @@ func (n *NPC) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 	if n.Entity == nil {
 		panic("tried to draw NPC that doesn't have an entity!")
 	}
+	if n.ActiveMapCtx == nil {
+		logz.PanicCtx("NPC", "active map ctx is nil", n.WhoAmI())
+	}
 	n.Entity.Draw(screen, n.ActiveMapCtx.GetOverlayManager(), offsetX, offsetY)
 }
 
@@ -326,6 +329,11 @@ func (n *NPC) npcUpdates() {
 		}
 
 		n.HandleTaskUpdate()
+
+		if n.ActiveMapCtx == nil || !n.inActiveMap() {
+			// NPC may have just left the active map this tick
+			return
+		}
 
 		// Watch for NPCs competing for the same next waypoint. Detection only -- nothing acts on it
 		// yet. Runs after the task update so the entity's movement reflects this tick's decisions.

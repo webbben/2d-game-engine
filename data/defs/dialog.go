@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
@@ -267,6 +268,8 @@ type ConditionContext interface {
 	// IsNPCOfferingSurrender reports whether the npc this dialog is with currently has a surrender
 	// offer on the table.
 	IsNPCOfferingSurrender() bool
+
+	GetGameTime() clock.GameTime
 }
 
 type MemoryCondition struct {
