@@ -15,6 +15,7 @@ import (
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/quest"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 const (
@@ -34,6 +35,7 @@ type DialogContext struct {
 	opinion    int
 	culture    defs.CultureDef
 
+	retiredTopics   map[defs.TopicID]bool // topics that have been retired and are no longer able to be shown
 	seenTopics      map[defs.TopicID]bool // topics the player has already discussed before (with this NPC)
 	knowledgeTopics map[defs.TopicID]bool // topics which both the player and NPC have knowledge of
 	seenResponses   map[string]bool
@@ -92,7 +94,21 @@ func NewDialogContext(npcID string, profile *state.DialogProfileState, profDef d
 		}
 	}
 
+	// get retired topics from player state
+	if playerCharState.RetiredDialogTopics == nil {
+		playerCharState.RetiredDialogTopics = make(map[defs.TopicID]bool)
+	}
+	// map is a pointer, so it doesn't need to be synced up later
+	ds.retiredTopics = playerCharState.RetiredDialogTopics
+
 	return ds
+}
+
+func (ctx *DialogContext) RecordTopicRetired(topicID defs.TopicID) {
+	utils.PanicAssert(topicID != "", "topic ID empty")
+	charState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	charState.RetiredDialogTopics[topicID] = true
+	ctx.retiredTopics[topicID] = true
 }
 
 func (ctx *DialogContext) RecordTopicSeen(topicID defs.TopicID) {
@@ -135,6 +151,7 @@ func (ctx *DialogContext) GetKnowledgeTopics() []defs.TopicID {
 	for topicID := range ctx.knowledgeTopics {
 		ids = append(ids, topicID)
 	}
+	slices.Sort(ids)
 	return ids
 }
 
@@ -143,11 +160,16 @@ func (ctx *DialogContext) GetSeenTopics() []defs.TopicID {
 	for topicID := range ctx.seenTopics {
 		ids = append(ids, topicID)
 	}
+	slices.Sort(ids)
 	return ids
 }
 
 func (ctx DialogContext) HasSeenTopic(id defs.TopicID) bool {
 	return ctx.seenTopics[id]
+}
+
+func (ctx DialogContext) IsTopicRetired(topicID defs.TopicID) bool {
+	return ctx.retiredTopics[topicID]
 }
 
 func (ctx DialogContext) HasSeenResponse(id string) bool {

@@ -290,6 +290,7 @@ type DialogEffectContext interface {
 	RecordMiscDialogMemory(key string)
 	// RecordTimedMemory records a dialog memory key that will expire after the given number of in-game hours.
 	RecordTimedMemory(memoryKey string, hours int)
+	RecordTopicRetired(id TopicID)
 }
 
 type SetMemoryEffect struct {

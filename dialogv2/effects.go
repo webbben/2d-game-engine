@@ -23,3 +23,11 @@ type SetTimedMemoryEffect struct {
 func (e SetTimedMemoryEffect) Apply(ctx defs.DialogEffectContext) {
 	ctx.RecordTimedMemory(e.MemoryKey, e.Hours)
 }
+
+type RetireTopicEffect struct {
+	TopicID defs.TopicID
+}
+
+func (e RetireTopicEffect) Apply(ctx defs.DialogEffectContext) {
+	ctx.RecordTopicRetired(e.TopicID)
+}

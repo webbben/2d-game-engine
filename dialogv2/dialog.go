@@ -12,11 +12,11 @@ import (
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/display"
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/quest"
 	"github.com/webbben/2d-game-engine/screen"
@@ -501,6 +501,9 @@ func (ds *DialogSession) GetTopicOptions() []defs.DialogTopic {
 		if seenTopics[topicID] {
 			continue
 		}
+		if ds.Ctx.IsTopicRetired(topicID) {
+			continue
+		}
 		seenTopics[topicID] = true
 
 		topic := ds.dataman.GetDialogTopic(topicID)
@@ -512,6 +515,9 @@ func (ds *DialogSession) GetTopicOptions() []defs.DialogTopic {
 	// next, get knowledge topics that both player and NPC have access to
 	for _, topicID := range ds.Ctx.GetKnowledgeTopics() {
 		if seenTopics[topicID] {
+			continue
+		}
+		if ds.Ctx.IsTopicRetired(topicID) {
 			continue
 		}
 		seenTopics[topicID] = true
