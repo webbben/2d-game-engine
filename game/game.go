@@ -106,7 +106,12 @@ func InitialStartUp() error {
 }
 
 func (g *Game) RunGame() error {
-	err := ebiten.RunGame(g)
+	err := ebiten.RunGameWithOptions(g, &ebiten.RunGameOptions{
+		// enables pressing and holding a key to show accent/IME (rather than just repeating the same character)
+		// ApplePressAndHoldEnabled: true,
+		// 2026-12-02: I disabled the above because I want to allow repeating delete press, etc.
+		// don't think we'll be using IME. could always make this a config.
+	})
 	debug.ShowAllReports()
 	return err
 }

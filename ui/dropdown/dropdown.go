@@ -51,7 +51,7 @@ type OptionSelect struct {
 	hideBarText  bool // if set, the bar will not write which option is currently selected. This is to allow the input field to show instead.
 
 	masterOptionsList   []string
-	inputField          textfield.TextField
+	inputField          *textfield.TextField
 	lastInput           string
 	lastFilteredOptions []string
 }
@@ -149,7 +149,7 @@ func NewOptionSelect(params OptionSelectParams, popupMgr *popup.Manager, audioma
 
 		barDx, _, _, _ := os.Dimensions()
 
-		os.inputField = *textfield.NewTextField(textfield.TextFieldParams{
+		os.inputField = textfield.NewTextField(textfield.TextFieldParams{
 			FontFace:           params.Font,
 			TextColor:          color.Black,
 			BorderColor:        color.Transparent,
@@ -186,10 +186,8 @@ func (os *OptionSelect) Update() {
 			// if input enabled, clear the current input field value so that other options can show
 			if os.inputEnabled {
 				os.inputField.SetText("")
-			} else {
-				os.inputField.SetText(os.GetCurrentValue())
+				os.inputField.Focus()
 			}
-			os.inputField.Focus()
 		} else {
 			os.dropDownWindow = nil
 		}
@@ -266,6 +264,12 @@ func (ddw *DropDownWindow) Update() {
 
 	// check for input
 	if ddw.optionSelectRef.inputEnabled {
+		// set position before update so IME caret bounds are right on the first focused tick
+		tileSize := config.GetScaledTilesize()
+		inputX := ddw.optionSelectRef.drawX + (tileSize / 2)
+		inputY := ddw.optionSelectRef.drawY + 4
+		ddw.optionSelectRef.inputField.SetPosition(inputX, inputY)
+
 		ddw.optionSelectRef.inputField.Update()
 
 		// check if input has changed and we need to filter options
@@ -328,19 +332,19 @@ func (ddw DropDownWindow) Draw(screen *ebiten.Image) {
 		panic("no option buttons")
 	}
 
-	rendering.DrawImage(screen, ddw.dropDownBox, float64(ddw.x), float64(ddw.y), 0)
+	rendering.DrawImage(screen, ddw.dropDownBox, ddw.x, ddw.y, 0)
 	for i, optionButton := range ddw.optionSelectRef.optionButtons {
 		if optionButton == nil {
 			panic("option button is nil")
 		}
 		marginHeight := (tileSize / 8) / 2
-		bY := ddw.y + float64(i)*tileSize + float64(marginHeight)
+		bY := ddw.y + float64(i)*tileSize + marginHeight
 		optionButton.Draw(screen, ddw.x+(tileSize/4), bY)
 	}
 	if ddw.optionSelectRef.inputEnabled {
 		inputX := ddw.optionSelectRef.drawX + (tileSize / 2)
 		inputY := ddw.optionSelectRef.drawY + 4
-		ddw.optionSelectRef.inputField.Draw(screen, float64(inputX), float64(inputY))
+		ddw.optionSelectRef.inputField.Draw(screen, inputX, inputY)
 	}
 }
 

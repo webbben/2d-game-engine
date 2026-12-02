@@ -167,8 +167,7 @@ func (am *AudioManager) Stop(id PlaybackID) bool {
 		return false
 	}
 
-	playback.player.Pause()
-	_ = playback.player.Close()
+	playback.player.PauseAndStopReading()
 
 	delete(am.activePlayers, id)
 
@@ -189,7 +188,7 @@ func (am *AudioManager) Update() {
 		}
 
 		if !playback.player.IsPlaying() {
-			_ = playback.player.Close()
+			playback.player.PauseAndStopReading()
 			delete(am.activePlayers, id)
 		}
 	}

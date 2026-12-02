@@ -24,7 +24,7 @@ type TextInputModal struct {
 
 	// ui components
 
-	textInput  textfield.TextField
+	textInput  *textfield.TextField
 	confirmBtn *button.Button
 
 	// actual data
@@ -105,7 +105,7 @@ func NewTextInputModal(params TextInputModalParams, audioman *audio.AudioManager
 		MaxCharacterLength: params.MaxCharLength,
 	}
 
-	m.textInput = *textfield.NewTextField(textFieldParams)
+	m.textInput = textfield.NewTextField(textFieldParams)
 
 	m.confirmBtn = button.NewButton(params.ConfirmButtonText, m.bodyFont, 0, 0, audioman)
 
