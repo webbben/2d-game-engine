@@ -802,6 +802,19 @@ func parseSpawnFaceDirection(dir string) byte {
 	}
 }
 
+// IsTodoOnlyObject reports whether an object is an authoring-only placeholder:
+// it has no TYPE property, but does have a todo property. Runtime systems should
+// ignore these objects entirely.
+func IsTodoOnlyObject(allObjProperties []properties.Property) bool {
+	objType, _ := properties.GetStringProperty(properties.PropType, allObjProperties)
+	if objType != "" {
+		return false
+	}
+
+	_, hasTodo := properties.GetStringProperty(properties.PropTodo, allObjProperties)
+	return hasTodo
+}
+
 func GetObjectType(allObjProperties []properties.Property) (defs.ObjectType, bool) {
 	objType, found := properties.GetStringProperty(properties.PropType, allObjProperties)
 	if !found {

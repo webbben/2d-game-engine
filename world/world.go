@@ -393,7 +393,7 @@ func (w *World) setupNewMap(mapID defs.MapID) {
 		w.loadRegularMapNPCs()
 	}
 
-	debug.StopTimer("setupNewMap")
+	debug.StopTimer("setupNewMap", false)
 }
 
 func (w *World) loadRegularMapNPCs() {
@@ -429,7 +429,7 @@ func (w *World) loadRegularMapNPCs() {
 		}
 	}
 
-	debug.StopTimer("loadRegularMapNPCs")
+	debug.StopTimer("loadRegularMapNPCs", false)
 }
 
 // CloseMap handles all work that should be done when an ActiveMap is left by the player.

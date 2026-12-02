@@ -12,11 +12,11 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/config"
+	"github.com/webbben/2d-game-engine/data/model"
 	imagePkg "github.com/webbben/2d-game-engine/imgutil/image"
 	"github.com/webbben/2d-game-engine/imgutil/imgcache"
 	"github.com/webbben/2d-game-engine/internal/debug"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/tiled/properties"
 )
 
@@ -202,7 +202,7 @@ func (tileset *Tileset) generateTiles() error {
 	}
 
 	fmt.Printf("Created tile images for tileset %s (%v tiles created)\n", tileset.Name, tileIndex)
-	debug.StopTimer("generateTiles")
+	debug.StopTimer("generateTiles", false)
 	return nil
 }
 
@@ -300,6 +300,9 @@ func (t Tileset) GetTileImage(id int, panicOnEmpty bool) (*ebiten.Image, error) 
 		}
 		return img, nil
 	}
+
+	debug.StartTimer("GetTileImage:uncached")
+	defer debug.StopTimer("GetTileImage:uncached", true)
 
 	tileDir := config.ResolveTilePath(t.Name)
 	imgFilePath := filepath.Join(tileDir, fmt.Sprintf("%v.png", id))

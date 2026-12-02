@@ -36,7 +36,7 @@ func (w *World) BuildWorldGraph() {
 		}
 	}
 
-	debug.StopTimer("BuildWorldGraph")
+	debug.StopTimer("BuildWorldGraph", false)
 
 	w.WorldGraph = &wg
 }
@@ -94,6 +94,9 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 		}
 
 		objectInfo := m.GetObjectPropsAndTile(obj)
+		if object.IsTodoOnlyObject(objectInfo.AllProps) {
+			continue
+		}
 		objType, found := object.GetObjectType(objectInfo.AllProps)
 		if !found {
 			logz.Println("buildGraphNode", obj.Name, obj.ID, "mapID:", mapDefID)

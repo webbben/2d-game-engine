@@ -294,7 +294,7 @@ func NewActiveMap(
 		},
 	})
 
-	debug.StopTimer("NewActiveMap")
+	debug.StopTimer("NewActiveMap", false)
 
 	return m
 }
@@ -331,7 +331,7 @@ func (m *ActiveMap) buildLightIntensityGrid() {
 			m.lightIntensityGrid[y][x] = intensity
 		}
 	}
-	debug.StopTimer("buildLightIntensityGrid")
+	debug.StopTimer("buildLightIntensityGrid", false)
 }
 
 // OnHourChange just handles adjusting the lighting based on the current hour
@@ -353,6 +353,10 @@ func (m *ActiveMap) addAllObjectsToMap(layer tiled.Layer) {
 	for _, obj := range allObjs {
 		if obj.Ellipse || obj.Text != nil {
 			// we only use elipses for planning things in maps, so just skip em
+			continue
+		}
+		objectInfo := m.mapRef.GetObjectPropsAndTile(obj)
+		if object.IsTodoOnlyObject(objectInfo.AllProps) {
 			continue
 		}
 		m.AddObjectToMap(obj, *m.mapRef)

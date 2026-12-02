@@ -182,7 +182,7 @@ func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOp
 			AssignGuardPosts: ops.AssignGuardPosts,
 		},
 	)
-	debug.StopTimer("InitializeGameWorld")
+	debug.StopTimer("InitializeGameWorld", false)
 	debug.ShowAllReports()
 }
 

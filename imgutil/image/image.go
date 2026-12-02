@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/webbben/2d-game-engine/config"
+	"github.com/webbben/2d-game-engine/internal/debug"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 )
@@ -16,6 +17,9 @@ import (
 // LoadImage is the core function for loading an image file into ebiten.
 // If the image is fully transparent or has no dimensions (i.e. "empty") then we return nil instead of an ebiten.Image, but no error.
 func LoadImage(imgFilePath string) (*ebiten.Image, error) {
+	debug.StartTimer("LoadImage")
+	defer debug.StopTimer("LoadImage", true)
+
 	ebitenImg, img, err := ebitenutil.NewImageFromFile(imgFilePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load image: %w", err)
@@ -27,6 +31,8 @@ func LoadImage(imgFilePath string) (*ebiten.Image, error) {
 }
 
 func IsImageEmpty(img image.Image) bool {
+	debug.StartTimer("IsImageEmpty")
+	defer debug.StopTimer("IsImageEmpty", true)
 	if img == nil {
 		panic("passed in nil image")
 	}

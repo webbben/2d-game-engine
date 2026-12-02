@@ -75,6 +75,9 @@ func (w *World) CreateNewMapState(mapID defs.MapID, customMapStateID string) {
 			}
 
 			objectInfo := m.GetObjectPropsAndTile(obj)
+			if object.IsTodoOnlyObject(objectInfo.AllProps) {
+				continue
+			}
 			objType, found := object.GetObjectType(objectInfo.AllProps)
 			if !found {
 				logz.PanicCtx("CreateNewMapState", "object didn't have a TYPE property", obj.ID, "mapID:", mapID)
@@ -254,6 +257,9 @@ func (w *World) GenerateMap(mapGeneratorID string, returnMapID defs.MapID, retur
 			}
 
 			objectInfo := m.GetObjectPropsAndTile(obj)
+			if object.IsTodoOnlyObject(objectInfo.AllProps) {
+				continue
+			}
 			objType, found := object.GetObjectType(objectInfo.AllProps)
 			if !found {
 				logz.Println("CreateNewMapState", obj.Name, obj.ID, "mapID:", mapGen.MapDefID)

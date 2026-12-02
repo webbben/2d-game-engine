@@ -133,14 +133,14 @@ func (c ConditionSocialRank) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionHasRole struct {
-	Player bool // if set, will check player's roles instead of the NPC's (default is NPC).
+	NPC    bool // if set, will check the NPC's role. if not, defaults to checking the player's role.
 	RoleID defs.RoleID
 }
 
 func (c ConditionHasRole) IsMet(ctx defs.ConditionContext) bool {
-	charID := ctx.GetNPCCharStateID()
-	if c.Player {
-		charID = id.PlayerStateID
+	charID := id.PlayerStateID
+	if c.NPC {
+		charID = ctx.GetNPCCharStateID()
 	}
 	return ctx.CharacterHasRole(charID, c.RoleID)
 }

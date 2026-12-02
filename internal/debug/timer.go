@@ -25,7 +25,7 @@ func (t *timer) startTimer(key string) {
 	record.lastStartTime = time.Now()
 }
 
-func (t timer) stopTimer(key string) {
+func (t timer) stopTimer(key string, silent bool) {
 	record, exists := t.records[key]
 	if !exists {
 		logz.Warnln("TIMER", "timer key doesn't exist:", key)
@@ -35,7 +35,10 @@ func (t timer) stopTimer(key string) {
 	elapsed := time.Since(record.lastStartTime)
 	record.callCount++
 	record.elapsedTimeSum += elapsed
-	logz.Println("TIMER", key, "time elapsed:", elapsed)
+
+	if !silent {
+		logz.Println("TIMER", key, "time elapsed:", elapsed)
+	}
 
 	if elapsed < record.lowestElapsed || record.lowestElapsed == 0 {
 		record.lowestElapsed = elapsed
@@ -75,8 +78,8 @@ func StartTimer(key string) {
 	Timer.startTimer(key)
 }
 
-func StopTimer(key string) {
-	Timer.stopTimer(key)
+func StopTimer(key string, silent bool) {
+	Timer.stopTimer(key, silent)
 }
 
 func ReportTimeElapsed(key string) {

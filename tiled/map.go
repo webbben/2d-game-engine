@@ -76,7 +76,7 @@ func LoadMap(mapDefID defs.MapID, regenImages bool) *Map {
 	mapDefCache[mapDefID] = &m
 	mapCacheMutex.Unlock()
 
-	debug.StopTimer("LoadMap")
+	debug.StopTimer("LoadMap", false)
 
 	return &m
 }
@@ -262,13 +262,36 @@ func (m *Map) EnsureTileImageMap() {
 func (m *Map) loadTileImageMap() {
 	logz.Warnln("Map", "loading tile image map.")
 	debug.StartTimer("loadTileImageMap")
-	defer debug.StopTimer("loadTileImageMap")
+	defer debug.StopTimer("loadTileImageMap", false)
 
 	m.TileImageMap = make(map[int]TileData)
 
 	for _, tileset := range m.Tilesets {
+		debug.StartTimer("loadTileImageMap:perTileset")
 		if !TilesetExists(tileset.Name) {
 			logz.Panicln("loadTileImageMap", "tileset not found in tilesets data directory:", tileset.Name)
+		}
+
+		logz.Println("loadTileImageMap", tileset.Name, "tileCount:", tileset.TileCount)
+
+		// map which tiles have animations
+		animationFrames := make(map[int][]tileAnimation)
+		for _, tile := range tileset.Tiles {
+			if len(tile.Animation) > 0 {
+				frames := []tileAnimation{}
+				// found some animation frames
+				for _, animationFrame := range tile.Animation {
+					frameImg, err := tileset.GetTileImage(animationFrame.TileID, false)
+					if err != nil {
+						logz.Panicln("loadTileImageMap", err)
+					}
+					frames = append(frames, tileAnimation{
+						DurationMs: animationFrame.Duration,
+						Image:      frameImg,
+					})
+				}
+				animationFrames[tile.ID] = frames
+			}
 		}
 
 		for i := 0; i < tileset.TileCount; i++ {
@@ -280,30 +303,15 @@ func (m *Map) loadTileImageMap() {
 			}
 			tileData.CurrentFrame = tileImg
 
-			// check if this tile has an animation
-			for _, tile := range tileset.Tiles {
-				if tile.ID != i {
-					continue
-				}
-				if len(tile.Animation) > 0 {
-					tileData.Frames = []tileAnimation{}
-					// found some animation frames
-					for _, animationFrame := range tile.Animation {
-						frameImg, err := tileset.GetTileImage(animationFrame.TileID, false)
-						if err != nil {
-							logz.Panicln("loadTileImageMap", err)
-						}
-						tileData.Frames = append(tileData.Frames, tileAnimation{
-							DurationMs: animationFrame.Duration,
-							Image:      frameImg,
-						})
-					}
-				}
-
+			f, exists := animationFrames[i]
+			if exists {
+				tileData.Frames = f
 			}
 
 			m.TileImageMap[i+tileset.FirstGID] = tileData
 		}
+
+		debug.StopTimer("loadTileImageMap:perTileset", false)
 	}
 }
 
