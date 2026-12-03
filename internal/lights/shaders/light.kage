@@ -1,12 +1,14 @@
 //kage:unit pixels
 package main
 
-var LightPositions [16]vec2
-var LightRadii [16]float
-var LightInnerRadiusFactors [16]float
-var LightCoreRadiusFactors [16]float
-var LightMaxBrightness [16]float
-var LightColors [16]vec3
+const maxLights = 32
+
+var LightPositions [maxLights]vec2
+var LightRadii [maxLights]float
+var LightInnerRadiusFactors [maxLights]float
+var LightCoreRadiusFactors [maxLights]float
+var LightMaxBrightness [maxLights]float
+var LightColors [maxLights]vec3
 var NightTint vec3
 var ExtraDarken float
 var MaxBrightness float // overall max brightness, when not influenced by light cores
@@ -21,7 +23,7 @@ func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
 	pix := dstPos.xy
 	// Accumulate light contributions in one pass
 	total := vec3(0, 0, 0)
-	for i := 0; i < 16; i++ {
+	for i := 0; i < maxLights; i++ {
 		if LightRadii[i] <= 0.0 {
 			break // once a zero is hit, we are at the end of the lights
 		}

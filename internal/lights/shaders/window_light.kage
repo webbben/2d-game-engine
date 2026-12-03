@@ -1,12 +1,14 @@
 //kage:unit pixels
 package main
 
-var WindowPositions [16]vec2
-var WindowDirections [16]vec2
-var WindowWidths [16]float
-var LightLengths [16]float
-var LightIntensities [16]float
-var LightColors [16]vec3
+const maxWindows = 16
+
+var WindowPositions [maxWindows]vec2
+var WindowDirections [maxWindows]vec2
+var WindowWidths [maxWindows]float
+var LightLengths [maxWindows]float
+var LightIntensities [maxWindows]float
+var LightColors [maxWindows]vec3
 
 func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
 	col := imageSrc0At(srcPos)
@@ -19,7 +21,7 @@ func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
   // totalLight: "how much brightness does a light beam add to this pixel?"
 	totalLight := vec3(0, 0, 0)
 
-	for i := 0; i < 16; i++ {
+	for i := 0; i < maxWindows; i++ {
 		if LightLengths[i] <= 0.0 {
 			break
 		}
@@ -59,7 +61,7 @@ func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
 		sourceFactor = clamp(sourceFactor, 0.0, 1.0)
 		sourceFactor = smoothstep(0.0, 1.0, sourceFactor)
 
-		sourceFade := 1.0 - clamp(along/16.0, 0.0, 1.0)
+		sourceFade := 1.0 - clamp(along/float(maxWindows), 0.0, 1.0)
 
 		frontFactor = frontFactor * mix(1.0, sourceFactor, sourceFade)
 

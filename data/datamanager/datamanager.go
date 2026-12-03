@@ -27,34 +27,34 @@ type DataManager struct {
 	BookDefs            Registry[id.BookID, defs.BookDef]
 	Emitters            Registry[string, defs.EmitterParams]
 
-	ScenarioDef map[defs.ScenarioID]defs.ScenarioDef
+	ScenarioDefs Registry[defs.ScenarioID, defs.ScenarioDef]
 
-	ItemDefs map[defs.ItemID]defs.ItemDef
+	ItemDefs Registry[defs.ItemID, defs.ItemDef]
 
-	ShopkeeperDefs      map[defs.ShopID]*defs.ShopkeeperDef
-	ShopkeeperStates    map[defs.ShopID]*state.ShopkeeperState
-	DialogProfiles      map[defs.DialogProfileID]*defs.DialogProfileDef
-	DialogProfileStates map[defs.DialogProfileID]*state.DialogProfileState
-	DialogTopics        map[defs.TopicID]*defs.DialogTopic
+	ShopkeeperDefs      Registry[defs.ShopID, *defs.ShopkeeperDef]
+	ShopkeeperStates    Registry[defs.ShopID, *state.ShopkeeperState]
+	DialogProfiles      Registry[defs.DialogProfileID, *defs.DialogProfileDef]
+	DialogProfileStates Registry[defs.DialogProfileID, *state.DialogProfileState]
+	DialogTopics        Registry[defs.TopicID, *defs.DialogTopic]
 
-	NPCSchedules map[defs.ScheduleID]defs.ScheduleDef
+	NPCSchedules Registry[defs.ScheduleID, defs.ScheduleDef]
 
-	BodyPartDefs    map[defs.BodyPartID]defs.SelectedPartDef // only for body "skin" parts (not for equipment, since those are part of item defs)
-	FootstepSFXDefs map[defs.FootstepSFXDefID]defs.FootstepSFXDef
+	BodyPartDefs    Registry[defs.BodyPartID, defs.SelectedPartDef] // only for body "skin" parts (not for equipment, since those are part of item defs)
+	FootstepSFXDefs Registry[defs.FootstepSFXDefID, defs.FootstepSFXDef]
 
-	CharacterDefs        map[id.CharacterDefID]defs.CharacterDef
-	CharacterStates      map[id.CharacterStateID]*state.CharacterState
+	CharacterDefs        Registry[id.CharacterDefID, defs.CharacterDef]
+	CharacterStates      Registry[id.CharacterStateID, *state.CharacterState]
 	characterLevelsCache map[id.CharacterStateID]*characterLevelsCache
-	CharacterGenerators  map[string]defs.CharacterGenerator
+	CharacterGenerators  Registry[string, defs.CharacterGenerator]
 
-	AttributeDefs    map[defs.AttributeID]defs.AttributeDef
-	SkillDefs        map[defs.SkillID]defs.SkillDef
-	TraitDefs        map[defs.TraitID]defs.Trait
-	ClassDefs        map[defs.ClassDefID]defs.ClassDef
-	CultureDefs      map[defs.CultureID]defs.CultureDef
-	CultureGroupDefs map[defs.CultureGroupID]defs.CultureGroupDef
+	AttributeDefs    Registry[defs.AttributeID, defs.AttributeDef]
+	SkillDefs        Registry[defs.SkillID, defs.SkillDef]
+	TraitDefs        Registry[defs.TraitID, defs.Trait]
+	ClassDefs        Registry[defs.ClassDefID, defs.ClassDef]
+	CultureDefs      Registry[defs.CultureID, defs.CultureDef]
+	CultureGroupDefs Registry[defs.CultureGroupID, defs.CultureGroupDef]
 
-	DriveDefs map[defs.DriveID]defs.DriveDef
+	DriveDefs Registry[defs.DriveID, defs.DriveDef]
 }
 
 type characterLevelsCache struct {
@@ -65,80 +65,49 @@ type characterLevelsCache struct {
 
 func NewDataManager() *DataManager {
 	dataman := DataManager{
-		ItemDefs:             make(map[defs.ItemID]defs.ItemDef),
-		ScenarioDef:          make(map[defs.ScenarioID]defs.ScenarioDef),
-		ShopkeeperDefs:       make(map[defs.ShopID]*defs.ShopkeeperDef),
-		ShopkeeperStates:     make(map[defs.ShopID]*state.ShopkeeperState),
-		BodyPartDefs:         make(map[defs.BodyPartID]defs.SelectedPartDef),
-		FootstepSFXDefs:      make(map[defs.FootstepSFXDefID]defs.FootstepSFXDef),
-		AttributeDefs:        make(map[defs.AttributeID]defs.AttributeDef),
-		SkillDefs:            make(map[defs.SkillID]defs.SkillDef),
-		TraitDefs:            make(map[defs.TraitID]defs.Trait),
-		DialogProfiles:       make(map[defs.DialogProfileID]*defs.DialogProfileDef),
-		DialogTopics:         make(map[defs.TopicID]*defs.DialogTopic),
-		DialogProfileStates:  make(map[defs.DialogProfileID]*state.DialogProfileState),
-		CharacterDefs:        make(map[id.CharacterDefID]defs.CharacterDef),
-		CharacterStates:      make(map[id.CharacterStateID]*state.CharacterState),
 		characterLevelsCache: make(map[id.CharacterStateID]*characterLevelsCache),
-		CharacterGenerators:  make(map[string]defs.CharacterGenerator),
-		NPCSchedules:         make(map[defs.ScheduleID]defs.ScheduleDef),
-		CultureDefs:          make(map[defs.CultureID]defs.CultureDef),
-		CultureGroupDefs:     make(map[defs.CultureGroupID]defs.CultureGroupDef),
-		ClassDefs:            make(map[defs.ClassDefID]defs.ClassDef),
-		DriveDefs:            make(map[defs.DriveID]defs.DriveDef),
 	}
 
 	// TODO: migrate all to using Registry
-	dataman.MapDefs = NewRegistry(
-		"MapDefs",
-		func(v defs.MapDef) id.MapID {
-			return v.ID
-		},
-		func(md defs.MapDef) error {
-			md.Validate()
-			return nil
-		})
-	dataman.MapStates = NewRegistry(
-		"MapStates",
-		func(ms *state.MapState) id.MapID { return ms.ID },
-		func(ms *state.MapState) error { return nil })
-	dataman.MapGenerators = NewRegistry(
-		"MapGenerators",
-		func(mg defs.MapGenerator) string { return mg.ID },
-		func(mg defs.MapGenerator) error {
-			mg.Validate()
-			return nil
-		})
-	dataman.ContainerDefs = NewRegistry(
-		"ContainerDefs",
-		func(cd defs.ContainerDef) string { return cd.ID },
-		func(cd defs.ContainerDef) error { return nil })
-	dataman.ContainerGenerators = NewRegistry(
-		"ContainerGenerators",
-		func(cg defs.ContainerGenerator) string { return cg.ID() },
-		func(cg defs.ContainerGenerator) error { return nil })
-	dataman.GuardSystemDefs = NewRegistry(
-		"GuardSystemDefs",
-		func(v defs.GuardSystemDef) id.GuardSystemID { return v.SystemID },
-		func(v defs.GuardSystemDef) error {
-			return nil
-		},
-	)
-	dataman.GuardSystemStates = NewRegistry(
-		"GuardSystemStates",
-		func(v *state.GuardSystemState) id.GuardSystemID { return v.SystemID },
-		func(v *state.GuardSystemState) error {
-			return nil
-		},
-	)
-	dataman.BookDefs = NewRegistry(
-		"BookDefs",
-		func(bd defs.BookDef) id.BookID { return bd.ID },
-		func(bd defs.BookDef) error { return nil })
-	dataman.Emitters = NewRegistry(
-		"Emitters",
-		func(ep defs.EmitterParams) string { return ep.ID },
-		func(ep defs.EmitterParams) error { return nil })
+	dataman.MapDefs = NewRegistry("MapDefs", func(v defs.MapDef) id.MapID { return v.ID }, func(md defs.MapDef) error { md.Validate(); return nil })
+	dataman.MapStates = NewRegistry("MapStates", func(ms *state.MapState) id.MapID { return ms.ID }, func(ms *state.MapState) error { return nil })
+	dataman.MapGenerators = NewRegistry("MapGenerators", func(mg defs.MapGenerator) string { return mg.ID }, func(mg defs.MapGenerator) error { mg.Validate(); return nil })
+	dataman.ContainerDefs = NewRegistry("ContainerDefs", func(cd defs.ContainerDef) string { return cd.ID }, func(cd defs.ContainerDef) error { return nil })
+	dataman.ContainerGenerators = NewRegistry("ContainerGenerators", func(cg defs.ContainerGenerator) string { return cg.ID() }, func(cg defs.ContainerGenerator) error { return nil })
+	dataman.GuardSystemDefs = NewRegistry("GuardSystemDefs", func(v defs.GuardSystemDef) id.GuardSystemID { return v.SystemID }, func(v defs.GuardSystemDef) error { return nil })
+	dataman.GuardSystemStates = NewRegistry("GuardSystemStates", func(v *state.GuardSystemState) id.GuardSystemID { return v.SystemID }, func(v *state.GuardSystemState) error { return nil })
+	dataman.BookDefs = NewRegistry("BookDefs", func(bd defs.BookDef) id.BookID { return bd.ID }, func(bd defs.BookDef) error { return nil })
+	dataman.Emitters = NewRegistry("Emitters", func(ep defs.EmitterParams) string { return ep.ID }, func(ep defs.EmitterParams) error { return nil })
+	dataman.ScenarioDefs = NewRegistry("ScenarioDefs", func(sd defs.ScenarioDef) defs.ScenarioID { return sd.ID }, func(sd defs.ScenarioDef) error { return nil })
+
+	dataman.ItemDefs = NewRegistry("ItemDefs", func(v defs.ItemDef) defs.ItemID { return v.ID }, func(v defs.ItemDef) error { v.Validate(); return nil })
+	dataman.ShopkeeperDefs = NewRegistry("ShopkeeperDefs", func(v *defs.ShopkeeperDef) defs.ShopID { return v.ID }, func(v *defs.ShopkeeperDef) error { return nil })
+	dataman.ShopkeeperStates = NewRegistry("ShopkeeperStates", func(v *state.ShopkeeperState) defs.ShopID { return v.ShopID }, func(v *state.ShopkeeperState) error { return nil })
+	dataman.DialogProfiles = NewRegistry("DialogProfiles", func(v *defs.DialogProfileDef) defs.DialogProfileID { return v.ProfileID }, func(v *defs.DialogProfileDef) error { return nil })
+	dataman.DialogProfileStates = NewRegistry("DialogProfileStates", func(v *state.DialogProfileState) defs.DialogProfileID { return v.ProfileID }, func(v *state.DialogProfileState) error { return nil })
+	dataman.DialogTopics = NewRegistry("DialogTopics", func(v *defs.DialogTopic) defs.TopicID { return v.ID }, func(v *defs.DialogTopic) error { v.Validate(); return nil })
+
+	dataman.NPCSchedules = NewRegistry("NPCSchedules", func(v defs.ScheduleDef) defs.ScheduleID { return v.ID }, func(v defs.ScheduleDef) error { v.Validate(); return nil })
+	dataman.BodyPartDefs = NewRegistry("BodyPartDefs", func(v defs.SelectedPartDef) defs.BodyPartID { return v.ID }, func(v defs.SelectedPartDef) error { return nil })
+	dataman.FootstepSFXDefs = NewRegistry("FootstepSFXDefs", func(v defs.FootstepSFXDef) defs.FootstepSFXDefID { return v.ID }, func(v defs.FootstepSFXDef) error { return nil })
+
+	dataman.CharacterDefs = NewRegistry("CharacterDefs", func(v defs.CharacterDef) id.CharacterDefID { return v.ID }, func(v defs.CharacterDef) error {
+		if v.Version != defs.CharacterDefVersion {
+			return fmt.Errorf("character def wrong version: current=%d def=%d id=%s", defs.CharacterDefVersion, v.Version, v.ID)
+		}
+		v.Validate()
+		return nil
+	})
+	dataman.CharacterStates = NewRegistry("CharacterStates", func(v *state.CharacterState) id.CharacterStateID { return v.ID }, func(v *state.CharacterState) error { return nil })
+	dataman.CharacterGenerators = NewRegistry("CharacterGenerators", func(v defs.CharacterGenerator) string { return v.ID }, func(v defs.CharacterGenerator) error { return nil })
+
+	dataman.AttributeDefs = NewRegistry("AttributeDefs", func(v defs.AttributeDef) defs.AttributeID { return v.ID }, func(v defs.AttributeDef) error { return nil })
+	dataman.SkillDefs = NewRegistry("SkillDefs", func(v defs.SkillDef) defs.SkillID { return v.ID }, func(v defs.SkillDef) error { return nil })
+	dataman.TraitDefs = NewRegistry("TraitDefs", func(v defs.Trait) defs.TraitID { return v.ID }, func(v defs.Trait) error { return nil })
+	dataman.ClassDefs = NewRegistry("ClassDefs", func(v defs.ClassDef) defs.ClassDefID { return v.ID }, func(v defs.ClassDef) error { return nil })
+	dataman.CultureDefs = NewRegistry("CultureDefs", func(v defs.CultureDef) defs.CultureID { return v.ID }, func(v defs.CultureDef) error { return nil })
+	dataman.CultureGroupDefs = NewRegistry("CultureGroupDefs", func(v defs.CultureGroupDef) defs.CultureGroupID { return v.ID }, func(v defs.CultureGroupDef) error { return nil })
+	dataman.DriveDefs = NewRegistry("DriveDefs", func(v defs.DriveDef) defs.DriveID { return v.ID }, func(v defs.DriveDef) error { return nil })
 
 	return &dataman
 }
@@ -196,15 +165,11 @@ func (dataman *DataManager) MarkCharacterLevelsDirty(charID id.CharacterStateID)
 }
 
 func (dataman *DataManager) LoadCultureGroup(cg defs.CultureGroupDef) {
-	dataman.CultureGroupDefs[cg.ID] = cg
+	dataman.CultureGroupDefs.Load(cg)
 }
 
 func (dataman *DataManager) GetCultureGroup(id defs.CultureGroupID) defs.CultureGroupDef {
-	cg, exists := dataman.CultureGroupDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "culture group not found:", id)
-	}
-	return cg
+	return dataman.CultureGroupDefs.Get(id)
 }
 
 func (dataman *DataManager) LoadLevelSys(lvlSys *defs.LevelSystemParameters) {
@@ -220,199 +185,71 @@ func (dataman *DataManager) LoadStealthSys(stealthSys defs.StealthSystemCalc) {
 }
 
 func (dataman *DataManager) LoadCharacterGenerator(chargen defs.CharacterGenerator) {
-	if chargen.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.CharacterGenerators[chargen.ID]; exists {
-		logz.Panicln("DataManager", "tried to load character generator, but id already exists:", chargen.ID)
-	}
-	dataman.CharacterGenerators[chargen.ID] = chargen
+	dataman.CharacterGenerators.Load(chargen)
 }
 
 func (dataman DataManager) GetCharacterGenerator(id string) defs.CharacterGenerator {
-	if id == "" {
-		panic("id was empty")
-	}
-	cg, exists := dataman.CharacterGenerators[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get character generator, but id didn't exist:", id)
-	}
-	return cg
+	return dataman.CharacterGenerators.Get(id)
 }
 
-func (dataman *DataManager) LoadCultureDef(def defs.CultureDef) {
-	if def.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.CultureDefs[def.ID]; exists {
-		logz.Panicln("DataManager", "tried to load culture def, but id already exists:", def.ID)
-	}
-	dataman.CultureDefs[def.ID] = def
-}
-
+func (dataman *DataManager) LoadCultureDef(def defs.CultureDef) { dataman.CultureDefs.Load(def) }
 func (dataman *DataManager) GetCultureDef(id defs.CultureID) defs.CultureDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	def, exists := dataman.CultureDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get culture def, but id doesn't exist:", id)
-	}
-	return def
+	return dataman.CultureDefs.Get(id)
 }
 
-func (dataman *DataManager) LoadClassDef(def defs.ClassDef) {
-	if def.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.ClassDefs[def.ID]; exists {
-		logz.Panicln("DataManager", "tried to load class def, but id already exists:", def.ID)
-	}
-	dataman.ClassDefs[def.ID] = def
-}
-
+func (dataman *DataManager) LoadClassDef(def defs.ClassDef) { dataman.ClassDefs.Load(def) }
 func (dataman *DataManager) GetClassDef(id defs.ClassDefID) defs.ClassDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	def, exists := dataman.ClassDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get class def, but id doesn't exist:", id)
-	}
-	return def
+	return dataman.ClassDefs.Get(id)
 }
 
-func (dataman *DataManager) LoadScenarioDef(def defs.ScenarioDef) {
-	if def.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.ScenarioDef[def.ID]; exists {
-		logz.Panicln("DataManager", "tried to load scenario def, but id already exists:", def.ID)
-	}
-	dataman.ScenarioDef[def.ID] = def
-}
-
+func (dataman *DataManager) LoadScenarioDef(def defs.ScenarioDef) { dataman.ScenarioDefs.Load(def) }
 func (dataman *DataManager) GetScenarioDef(id defs.ScenarioID) defs.ScenarioDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	def, exists := dataman.ScenarioDef[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get scenario def, but id doesn't exist:", id)
-	}
-	return def
+	return dataman.ScenarioDefs.Get(id)
 }
 
-func (dataman *DataManager) LoadScheduleDef(sched defs.ScheduleDef) {
-	if sched.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.NPCSchedules[sched.ID]; exists {
-		logz.Panicln("DataManager", "tried to load schedule def, but id already exists:", sched.ID)
-	}
-	sched.Validate()
-	dataman.NPCSchedules[sched.ID] = sched
-}
-
+func (dataman *DataManager) LoadScheduleDef(sched defs.ScheduleDef) { dataman.NPCSchedules.Load(sched) }
 func (dataman *DataManager) GetScheduleDef(id defs.ScheduleID) defs.ScheduleDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	sched, exists := dataman.NPCSchedules[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get schedule def, but id doesn't exist:", id)
-	}
-	return sched
+	return dataman.NPCSchedules.Get(id)
 }
 
 func (dataman *DataManager) LoadCharacterDef(charDef defs.CharacterDef) {
-	if charDef.ID == "" {
-		panic("id was empty")
-	}
-
-	if charDef.Version != defs.CharacterDefVersion {
-		logz.Panicln("LoadCharacterDef", "Character def is wrong version! current version:", defs.CharacterDefVersion, "def version:", charDef.Version)
-	}
-
-	if _, exists := dataman.CharacterDefs[charDef.ID]; exists {
-		logz.Panicln("DataManager", "tried to load character def, but ID already exists:", charDef.ID)
-	}
-
-	charDef.Validate()
-
-	dataman.CharacterDefs[charDef.ID] = charDef
+	dataman.CharacterDefs.Load(charDef)
 }
 
 func (dataman *DataManager) GetCharacterDef(id id.CharacterDefID) defs.CharacterDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	def, exists := dataman.CharacterDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get characterDef, but ID was not found", id)
-	}
-	return def
+	return dataman.CharacterDefs.Get(id)
 }
 
 func (dataman *DataManager) LoadCharacterState(charState *state.CharacterState) {
 	if charState == nil {
 		panic("charstate was nil")
 	}
-	if charState.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.CharacterStates[charState.ID]; exists {
-		logz.Panicln("DataManager", "tried to load character state, but ID already exists:", charState.ID)
-	}
-	dataman.CharacterStates[charState.ID] = charState
+	dataman.CharacterStates.Load(charState)
 }
 
 func (dataman *DataManager) GetCharacterState(id id.CharacterStateID) *state.CharacterState {
-	if id == "" {
-		panic("id was empty")
-	}
-	charState, exists := dataman.CharacterStates[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get character state, but ID was not found:", id)
-	}
-	return charState
+	return dataman.CharacterStates.Get(id)
 }
 
-// RemoveCharacterState deletes a character state entirely, so that GetCharacterState will no longer
-// find it and a new World built from this DataManager won't recreate an NPC for it.
-//
-// Only for characters that were never meant to be permanent -- scenario NPCs, and anything else created
-// on the fly. A character that exists in the authored world should not be deleted just because it died:
-// its Dead flag is something quests and dialog conditions can ask about. See
-// world.characterStateIsTransient for the rule used at corpse expiry.
-//
-// Panics if the state doesn't exist, since a caller reaching for this thinks the character is there.
 func (dataman *DataManager) RemoveCharacterState(id id.CharacterStateID) {
 	if id == "" {
 		panic("id was empty")
 	}
-	if _, exists := dataman.CharacterStates[id]; !exists {
+	if !dataman.CharacterStates.Remove(id) {
 		logz.Panicln("DataManager", "tried to remove character state, but ID was not found:", id)
 	}
-	delete(dataman.CharacterStates, id)
-	// Drop any cached resolved levels too. Generated NPCs are deleted at corpse expiry and can be
-	// recreated with the same ID, and without this the new character would inherit the old one's skills
-	// and attributes.
 	delete(dataman.characterLevelsCache, id)
 }
 
-// GetNewCharStateID generates a new and unique CharacterStateID that is guaranteed to not be defined in definitionMgr yet.
-// Also uses the charDefID as its base, for convenience and search-ability
 func (dataman DataManager) GetNewCharStateID(defID id.CharacterDefID) id.CharacterStateID {
 	charDef := dataman.GetCharacterDef(defID)
 	var charID id.CharacterStateID
 	if charDef.Unique {
-		// if unique, we just use the def ID
 		charID = id.CharacterStateID(defID)
 	} else {
 		charID = id.CharacterStateID(fmt.Sprintf("%s_%s", defID, utils.GenerateUUID()[:8]))
 	}
-	if _, exists := dataman.CharacterStates[charID]; exists {
+	if dataman.CharacterStates.Exists(charID) {
 		if charDef.Unique {
 			logz.Panicln("DataManager", "Tried to get charStateID for a unique character def, but the base characterDefID was already taken. ensure this characterDef is not instantiated more than once:", defID)
 		}
@@ -422,257 +259,117 @@ func (dataman DataManager) GetNewCharStateID(defID id.CharacterDefID) id.Charact
 }
 
 func (dataman *DataManager) LoadDialogTopic(topic *defs.DialogTopic) {
-	if topic.ID == "" {
-		logz.Panicln("DataManager", "tried to load dialog topic, but ID was empty")
-	}
-	if _, exists := dataman.DialogTopics[topic.ID]; exists {
-		logz.Panicln("DataManager", "tried to load dialog topic, but a topic with the same ID already exists:", topic.ID)
-	}
-	topic.Validate()
-	dataman.DialogTopics[topic.ID] = topic
+	dataman.DialogTopics.Load(topic)
 }
 
 func (dataman DataManager) GetDialogTopic(id defs.TopicID) *defs.DialogTopic {
-	topic, exists := dataman.DialogTopics[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get dialog topic, but no topic with the given id was found:", id)
-	}
-	return topic
+	return dataman.DialogTopics.Get(id)
 }
 
 func (dataman *DataManager) LoadDialogProfile(profile *defs.DialogProfileDef) {
-	if profile.ProfileID == "" {
-		logz.Panicln("DataManager", "tried to load dialog profile, but profile ID was empty")
-	}
-	if _, exists := dataman.DialogProfiles[profile.ProfileID]; exists {
-		logz.Panicln("DataManager", "tried to load dialog profile, but a profile with the same ID already exists:", profile.ProfileID)
-	}
-	dataman.DialogProfiles[profile.ProfileID] = profile
+	dataman.DialogProfiles.Load(profile)
 }
 
 func (dataman DataManager) GetDialogProfile(id defs.DialogProfileID) *defs.DialogProfileDef {
-	profile, exists := dataman.DialogProfiles[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get dialog profile, but no profile with the given id was found:", id)
-	}
-	return profile
+	return dataman.DialogProfiles.Get(id)
 }
 
 func (dataman *DataManager) LoadDialogProfileState(profileState *state.DialogProfileState) {
-	if profileState.ProfileID == "" {
-		logz.Panicln("DataManager", "tried to load dialog profile state, but profile ID was empty")
-	}
-	if _, exists := dataman.DialogProfileStates[profileState.ProfileID]; exists {
-		logz.Panicln("DataManager", "tried to load dialog profile state, but a profile with the same ID already exists:", profileState.ProfileID)
-	}
-	dataman.DialogProfileStates[profileState.ProfileID] = profileState
+	dataman.DialogProfileStates.Load(profileState)
 }
 
 func (dataman DataManager) GetDialogProfileState(id defs.DialogProfileID) *state.DialogProfileState {
-	profileState, exists := dataman.DialogProfileStates[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get dialog profile state, but no profile with the given id was found:", id)
-	}
-	return profileState
+	return dataman.DialogProfileStates.Get(id)
 }
 
 func (dataman DataManager) DialogProfileStateExists(id defs.DialogProfileID) bool {
 	if id == "" {
 		panic("id was empty")
 	}
-	_, exists := dataman.DialogProfileStates[id]
-	return exists
+	return dataman.DialogProfileStates.Exists(id)
 }
 
-func (dataman *DataManager) LoadTraitDef(trait defs.Trait) {
-	if trait.ID == "" {
-		logz.Panicln("DataManager", "tried to load trait, but ID was empty")
-	}
-	if _, exists := dataman.TraitDefs[trait.ID]; exists {
-		logz.Panicln("DataManager", "tried to load in a new trait, but an existing trait of the same ID already exists:", trait.ID)
-	}
-	dataman.TraitDefs[trait.ID] = trait
-}
-
-func (dataman DataManager) GetTraitDef(id defs.TraitID) defs.Trait {
-	trait, exists := dataman.TraitDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get trait by ID that doesn't exist:", id)
-	}
-	return trait
-}
+func (dataman *DataManager) LoadTraitDef(trait defs.Trait)         { dataman.TraitDefs.Load(trait) }
+func (dataman DataManager) GetTraitDef(id defs.TraitID) defs.Trait { return dataman.TraitDefs.Get(id) }
 
 func (dataman *DataManager) LoadAttributeDef(attr defs.AttributeDef) {
-	if attr.ID == "" {
-		logz.Panicln("DataManager", "tried to load attribute, but ID was empty")
-	}
-	if _, exists := dataman.AttributeDefs[attr.ID]; exists {
-		logz.Panicln("DataManager", "tried to load in a new attribute, but an existing attribute of the same ID already exists:", attr.ID)
-	}
-	dataman.AttributeDefs[attr.ID] = attr
+	dataman.AttributeDefs.Load(attr)
 }
 
 func (dataman DataManager) GetAttributeDef(id defs.AttributeID) defs.AttributeDef {
-	attrDef, exists := dataman.AttributeDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get attribute by ID that doesn't exist:", id)
-	}
-	return attrDef
+	return dataman.AttributeDefs.Get(id)
 }
 
-func (dataman *DataManager) LoadSkillDef(sk defs.SkillDef) {
-	if sk.ID == "" {
-		logz.Panicln("DataManager", "tried to load skill, but ID was empty")
-	}
-	if _, exists := dataman.SkillDefs[sk.ID]; exists {
-		logz.Panicln("DataManager", "tried to load in a new skill, but an existing skill of the same ID already exists:", sk.ID)
-	}
-	dataman.SkillDefs[sk.ID] = sk
-}
-
+func (dataman *DataManager) LoadSkillDef(sk defs.SkillDef) { dataman.SkillDefs.Load(sk) }
 func (dataman DataManager) GetSkillDef(id defs.SkillID) defs.SkillDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	skillDef, exists := dataman.SkillDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get skill by ID that doesn't exist:", id)
-	}
-	return skillDef
+	return dataman.SkillDefs.Get(id)
 }
 
-// LoadDriveDef registers a personality drive's catalog entry.
-//
-// Drives are authored by the game project as a closed list, so a duplicate ID here means two catalog
-// entries claiming the same drive and every lookup by that ID would be ambiguous. That's a data bug, so
-// it panics rather than overwriting, matching the other def loaders.
-func (dataman *DataManager) LoadDriveDef(drive defs.DriveDef) {
-	if drive.ID == "" {
-		logz.Panicln("DataManager", "tried to load drive, but ID was empty")
-	}
-	if _, exists := dataman.DriveDefs[drive.ID]; exists {
-		logz.Panicln("DataManager", "tried to load in a new drive, but an existing drive of the same ID already exists:", drive.ID)
-	}
-	dataman.DriveDefs[drive.ID] = drive
-}
-
-// GetDriveDef returns a drive's catalog entry.
-//
-// Note this panics on an unknown ID, but nothing writes to Drives for a drive that was never loaded, so
-// a trait referencing a drive with no DriveDef is a data bug worth catching loudly rather than a
-// legitimate lookup miss.
+func (dataman *DataManager) LoadDriveDef(drive defs.DriveDef) { dataman.DriveDefs.Load(drive) }
 func (dataman DataManager) GetDriveDef(id defs.DriveID) defs.DriveDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	driveDef, exists := dataman.DriveDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get drive by ID that doesn't exist:", id)
-	}
-	return driveDef
+	return dataman.DriveDefs.Get(id)
 }
 
 func (dataman *DataManager) LoadBodyPartDef(partDef defs.SelectedPartDef) {
-	if partDef.ID == "" {
-		logz.Panicln("DataManager", "tried to load body part def, but ID is empty")
-	}
-	if _, exists := dataman.BodyPartDefs[partDef.ID]; exists {
-		logz.Panicln("DataManager", "tried to load in a new entity body part def, but the id already exists:", partDef.ID)
-	}
-	dataman.BodyPartDefs[partDef.ID] = partDef
+	dataman.BodyPartDefs.Load(partDef)
 }
 
 func (dataman DataManager) GetBodyPartDef(id defs.BodyPartID) defs.SelectedPartDef {
-	partDef, exists := dataman.BodyPartDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "entity body part def not found:", id)
-	}
-	return partDef
+	return dataman.BodyPartDefs.Get(id)
 }
 
 func (dataman *DataManager) LoadItemDefs(itemDefs []defs.ItemDef) {
 	for _, itemDef := range itemDefs {
-		itemDef.Validate()
-		id := itemDef.ID
-		if _, exists := dataman.ItemDefs[id]; exists {
-			logz.Panicln("DataManager", "tried to load item def, but item with same idea already existed:", id)
-		}
-		dataman.ItemDefs[id] = itemDef
+		dataman.ItemDefs.Load(itemDef)
 	}
 }
 
 func (dataman *DataManager) GetItemDef(defID defs.ItemID) defs.ItemDef {
-	itemDef, exists := dataman.ItemDefs[defID]
-	if !exists {
-		logz.Panicln("DataManager", "item def not found:", defID)
-	}
-	return itemDef
+	return dataman.ItemDefs.Get(defID)
 }
 
 func (dataman *DataManager) LoadShopkeeperDef(sk defs.ShopkeeperDef) {
-	dataman.ShopkeeperDefs[sk.ID] = &sk
+	v := sk
+	dataman.ShopkeeperDefs.Load(&v)
 }
 
 func (dataman *DataManager) GetShopkeeperDef(id defs.ShopID) *defs.ShopkeeperDef {
-	shopkeeper, exists := dataman.ShopkeeperDefs[id]
-	if !exists {
-		logz.Panicf("shopkeeperID not found in defintionManager: %s", id)
-	}
-	return shopkeeper
+	return dataman.ShopkeeperDefs.Get(id)
 }
 
 func (dataman *DataManager) LoadShopkeeperState(sk state.ShopkeeperState) {
-	dataman.ShopkeeperStates[sk.ShopID] = &sk
+	v := sk
+	dataman.ShopkeeperStates.Load(&v)
 }
 
 func (dataman DataManager) ShopkeeperStateExists(id defs.ShopID) bool {
-	_, exists := dataman.ShopkeeperStates[id]
-	return exists
+	return dataman.ShopkeeperStates.Exists(id)
 }
 
 func (dataman *DataManager) GetShopkeeperState(id defs.ShopID) *state.ShopkeeperState {
-	shopkeeper, exists := dataman.ShopkeeperStates[id]
-	if !exists {
-		logz.Panicf("shopkeeperID not found in defintionManager: %s", id)
-	}
-	return shopkeeper
+	return dataman.ShopkeeperStates.Get(id)
 }
 
 func (dataman *DataManager) LoadFootstepSFXDef(sfxDef defs.FootstepSFXDef) {
-	id := sfxDef.ID
-	if id == "" {
-		panic("id was empty")
-	}
-
-	if _, exists := dataman.FootstepSFXDefs[id]; exists {
-		logz.Panicln("DataManager", "tried to load footstep sfx def that already exists:", id)
-	}
-	dataman.FootstepSFXDefs[id] = sfxDef
+	dataman.FootstepSFXDefs.Load(sfxDef)
 }
 
 func (dataman *DataManager) GetFootstepSFXDef(id defs.FootstepSFXDefID) defs.FootstepSFXDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	sfxDef, exists := dataman.FootstepSFXDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to load footstepSfxDef that doesn't exist yet:", id)
-	}
-	return sfxDef
+	return dataman.FootstepSFXDefs.Get(id)
 }
 
 func (dataman *DataManager) Validate() {
 	fail := false
 	// ensure that all topics mentioned in dialog profiles are defined
-	for _, dp := range dataman.DialogProfiles {
+	for _, dp := range dataman.DialogProfiles.All() {
 		for _, topic := range dp.TopicsIDs {
-			if _, exists := dataman.DialogTopics[topic]; !exists {
+			if !dataman.DialogTopics.Exists(topic) {
 				logz.Printf("Dialog Topic", "dialog topic %s was found in profile %s topics list, but dialog topic def does not exist.", topic, dp.ProfileID)
 				fail = true
 			}
 		}
 		for _, topic := range dp.KnowledgeTopics {
-			if _, exists := dataman.DialogTopics[topic]; !exists {
+			if !dataman.DialogTopics.Exists(topic) {
 				logz.Printf("Dialog Topic", "dialog topic %s was found in profile %s knowledge topics, but dialog topic def does not exist.", topic, dp.ProfileID)
 				fail = true
 			}

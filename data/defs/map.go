@@ -44,13 +44,12 @@ func (md MapDef) Validate() {
 	if md.ID == "" {
 		panic("id was empty")
 	}
-	if md.Region == "" {
+	if md.Region == "" && !md.IsMapGenTemplate {
 		logz.Panicln(string(md.ID), "no region specified")
 	}
 	if md.DisplayName == "" {
 		logz.Panicln(string(md.ID), "no display name set")
 	}
-
 	if md.DaylightFactor < 0 || md.DaylightFactor > 1 {
 		logz.Panicln(string(md.ID), "daylight factor is out of bounds. should be range (0, 1]")
 	}

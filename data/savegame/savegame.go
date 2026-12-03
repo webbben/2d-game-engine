@@ -129,20 +129,20 @@ func SaveGame(
 
 	// CHARACTER, DIALOG, MAPS, SHOPKEEPER STATES
 
-	for _, st := range dataman.CharacterStates {
+	for _, st := range dataman.CharacterStates.All() {
 		if st.Temp {
 			// skip temporary character states, since they shouldn't be saved. (e.g. character states from scenarios)
 			continue
 		}
 		sf.CharacterStates = append(sf.CharacterStates, *st)
 	}
-	for _, st := range dataman.DialogProfileStates {
+	for _, st := range dataman.DialogProfileStates.All() {
 		sf.DialogProfileStates = append(sf.DialogProfileStates, *st)
 	}
 	for _, st := range dataman.MapStates.All() {
 		sf.MapStates = append(sf.MapStates, *st)
 	}
-	for _, st := range dataman.ShopkeeperStates {
+	for _, st := range dataman.ShopkeeperStates.All() {
 		sf.ShopkeeperStates = append(sf.ShopkeeperStates, *st)
 	}
 

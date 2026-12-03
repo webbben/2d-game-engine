@@ -226,7 +226,7 @@ func (w *World) getInWorldNPC(charStateID id.CharacterStateID) *npc.NPC {
 }
 
 func (w *World) QueueScenario(id defs.ScenarioID) {
-	scenarioDef := w.Dataman.GetScenarioDef(id)
+	scenarioDef := w.Dataman.ScenarioDefs.Get(id)
 
 	mapID := scenarioDef.MapID
 	if mapID == "" {

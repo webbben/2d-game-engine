@@ -30,6 +30,14 @@ var (
 	windowLightShader     *ebiten.Shader
 )
 
+// MaxLights determines the number of lights than can be rendered at once in a map.
+// Note: remember to update the corresponding shader code.
+// 2026-12-03: increased from 16 to 32
+const MaxLights = 32
+
+// MaxWindowLights determines the number of window lights that can be rendered at once in a map.
+const MaxWindowLights = 16
+
 func LoadShaders() error {
 	fmt.Println("Loading shaders...")
 	var err error
@@ -325,8 +333,6 @@ func (l *Light) calculateNextRadius() {
 	l.currentRadius = ((maxRadius - minRadius) * float32(flickerPercent)) + minRadius
 }
 
-const MaxLights = 16
-
 func DrawMapLighting(
 	dst, scene *ebiten.Image,
 	lights []*Light,
@@ -394,8 +400,6 @@ func DrawMapLighting(
 	}
 	dst.DrawRectShader(display.SCREEN_WIDTH, display.SCREEN_HEIGHT, lightShader, op)
 }
-
-const MaxWindowLights = 16
 
 func DrawWindowLighting(
 	dst, scene *ebiten.Image,

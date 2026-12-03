@@ -162,7 +162,7 @@ func NewWorld(
 		w.EnsureMapStateExists(id)
 	}
 
-	for id, def := range w.Dataman.ShopkeeperDefs {
+	for id, def := range w.Dataman.ShopkeeperDefs.All() {
 		if !w.Dataman.ShopkeeperStateExists(id) {
 			w.Dataman.LoadShopkeeperState(state.NewShopKeeperState(*def))
 		}
@@ -192,7 +192,7 @@ func (w *World) populateNPCMap() {
 	w.NPCs = make(map[id.CharacterStateID]*npc.NPC)
 	w.MapOccupancy = make(map[id.MapID][]id.CharacterStateID)
 
-	for charID, charState := range w.Dataman.CharacterStates {
+	for charID, charState := range w.Dataman.CharacterStates.All() {
 		if charID == id.PlayerStateID {
 			// we don't want to make an NPC for the player
 			continue
@@ -233,7 +233,7 @@ func (w *World) assignGuardPosts() {
 		guardSystemIDs[sys.RoleID] = sysID
 	}
 
-	for charID, charState := range w.Dataman.CharacterStates {
+	for charID, charState := range w.Dataman.CharacterStates.All() {
 		if charID == id.PlayerStateID {
 			continue
 		}
@@ -387,7 +387,7 @@ func (w *World) setupNewMap(mapID id.MapID) {
 	if len(mapState.QueuedScenarios) > 0 {
 		scenarioID := mapState.QueuedScenarios[0]
 		mapState.QueuedScenarios = mapState.QueuedScenarios[1:]
-		scenarioDef := w.Dataman.GetScenarioDef(scenarioID)
+		scenarioDef := w.Dataman.ScenarioDefs.Get(scenarioID)
 		w.loadScenario(scenarioDef)
 	} else {
 		w.loadRegularMapNPCs()

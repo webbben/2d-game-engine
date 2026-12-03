@@ -55,7 +55,7 @@ func TestIsDeadOrDying(t *testing.T) {
 			charStateID := id.CharacterStateID("test_char_state")
 			charState := tt.charState
 			charState.ID = charStateID
-			dataman.CharacterStates[charStateID] = &charState
+			dataman.CharacterStates.Load(&charState)
 
 			got := IsDeadOrDying(charStateID, dataman)
 			if got != tt.want {

@@ -102,7 +102,7 @@ func (w *World) expireCorpse(charID id.CharacterStateID) {
 
 	// Defined characters are kept: their dead flag is something quests and dialog can ask about. Only
 	// temporary ones (scenario npcs) were never meant to outlive the session.
-	if cs, ok := w.Dataman.CharacterStates[charID]; ok && characterStateIsTransient(cs) {
+	if cs, ok := w.Dataman.CharacterStates.Lookup(charID); ok && characterStateIsTransient(cs) {
 		w.Dataman.RemoveCharacterState(charID)
 	}
 }

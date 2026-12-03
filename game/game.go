@@ -163,7 +163,7 @@ func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOp
 	if g.Dataman.MapDefs.Len() == 0 {
 		logz.Panicln("InitializeGameWorld", "no map defs found. are you sure you loaded all data definitions?")
 	}
-	if len(g.Dataman.CharacterDefs) == 0 {
+	if g.Dataman.CharacterDefs.Len() == 0 {
 		logz.Panicln("InitializeGameWorld", "no character defs found. are you sure you loaded all data definitions?")
 	}
 
