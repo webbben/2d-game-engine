@@ -9,6 +9,7 @@ import (
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
@@ -59,7 +60,7 @@ func NewDroppedItem(
 	dataman *datamanager.DataManager,
 	audioman *audio.AudioManager,
 	eventBus *pubsub.EventBus,
-	mapID defs.MapID,
+	mapID id.MapID,
 	worldCtx WorldContext,
 ) *Object {
 	utils.PanicAssert(st.Dropped, "item state was not dropped")

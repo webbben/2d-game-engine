@@ -2,6 +2,7 @@ package npc
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
 )
@@ -73,14 +74,14 @@ func (t *GotoTavernTask) findTavern() {
 // resolveTavernFrom finds the nearest tavern map to the given map, or stays in place if the map already is a tavern.
 // Shared by runtime (findTavern, anchored on the NPC's current map) and placement (ResolveStartMap, anchored on the
 // schedule) so both always agree on which tavern an NPC should be at.
-func (t *GotoTavernTask) resolveTavernFrom(fromID defs.MapID) defs.MapID {
+func (t *GotoTavernTask) resolveTavernFrom(fromID id.MapID) id.MapID {
 	// get mapDefID from mapState if this is a generated map
-	mapState := t.Owner.dataman.GetMapState(fromID)
+	mapState := t.Owner.dataman.MapStates.Get(fromID)
 	mapDefID := fromID
 	if mapState.IsGenerated {
 		mapDefID = mapState.GeneratedMapDefID
 	}
-	fromMapDef := t.Owner.dataman.GetMapDef(mapDefID)
+	fromMapDef := t.Owner.dataman.MapDefs.Get(mapDefID)
 
 	if fromMapDef.Type == defs.MapTypeTavern {
 		// already in a tavern! let's just lounge here then.
@@ -99,7 +100,7 @@ func (t *GotoTavernTask) resolveTavernFrom(fromID defs.MapID) defs.MapID {
 
 // ResolveStartMap answers the scheduler's placement question: which map does this task put the NPC in?
 // GO_TO_TAVERN has no declared start location, so it resolves to the nearest tavern to the anchor.
-func (t *GotoTavernTask) ResolveStartMap(anchor defs.MapID) defs.MapID {
+func (t *GotoTavernTask) ResolveStartMap(anchor id.MapID) id.MapID {
 	return t.resolveTavernFrom(anchor)
 }
 

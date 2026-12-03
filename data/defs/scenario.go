@@ -26,7 +26,7 @@ type ScenarioID string
 // since in the long run I don't anticipate needing so many custom scenarios in the game, but surely various quests will benefit from triggering cutscenes.
 type ScenarioDef struct {
 	ID    ScenarioID
-	MapID MapID
+	MapID id.MapID
 
 	// if set to true, instead of playing in this scenario, the map will load in the "regular world".
 	// this is used when you just want a specific cutscene to play, but the player shouldn't be able to enter that cutscene's "world" and play.

@@ -11,7 +11,7 @@ import (
 )
 
 type Door struct {
-	TargetMapID      defs.MapID
+	TargetMapID      id.MapID
 	TargetSpawnIndex int
 	openSoundID      defs.SoundID
 	activateType     string // "click", "step"
@@ -41,7 +41,7 @@ func (obj *Object) loadDoorObject(props []properties.Property) {
 	// if the door info is set in the props, then set it here. otherwise, it must be a generated map target,
 	// in which case this data is added after LoadObject is done.
 	if doorTo != "" {
-		obj.SetDoorTarget(defs.MapID(doorTo), &toSpawn)
+		obj.SetDoorTarget(id.MapID(doorTo), &toSpawn)
 	}
 }
 
@@ -113,7 +113,7 @@ func (obj *Object) updateDoor() ObjectUpdateResult {
 }
 
 // SetDoorTarget handles setting the display name of the door too; also used for overriding door target after loading.
-func (obj *Object) SetDoorTarget(targetMapID defs.MapID, targetSpawn *int) {
+func (obj *Object) SetDoorTarget(targetMapID id.MapID, targetSpawn *int) {
 	if targetMapID == "" {
 		panic("targetMapId was empty")
 	}

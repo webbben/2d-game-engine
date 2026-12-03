@@ -108,7 +108,7 @@ func (mi *ActiveMap) StartDialog(dialogProfileID defs.DialogProfileID, npcID str
 	mi.dialogSession = &ds
 }
 
-func (m *ActiveMap) StartBookSession(bookID defs.BookID, playerInfo defs.PlayerInfo, params config.BookSessionParams) {
+func (m *ActiveMap) StartBookSession(bookID id.BookID, playerInfo defs.PlayerInfo, params config.BookSessionParams) {
 	if m.bookSession != nil {
 		logz.Println("StartBookSession", m.bookSession.GetBookID())
 		logz.Panicln("StartBookSession", "a book session was already active. make sure the previous book was closed before starting a new book session.")
@@ -182,7 +182,7 @@ func (m *ActiveMap) getNPCForRemoval(charStateID id.CharacterStateID) *npc.NPC {
 	return nil
 }
 
-func (m *ActiveMap) RemoveNPCFromActiveMap(charStateID id.CharacterStateID, toMap defs.MapID) {
+func (m *ActiveMap) RemoveNPCFromActiveMap(charStateID id.CharacterStateID, toMap id.MapID) {
 	if toMap == m.MapID {
 		logz.Println("RemoveNPCFromActiveMap", toMap)
 		logz.Panicln("RemoveNPCFromActiveMap", "toMap matches active map ID!")

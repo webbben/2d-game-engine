@@ -12,6 +12,11 @@ type (
 	CharacterStateID string
 	CharacterDefID   string
 
+	MapID    string
+	RegionID string
+
+	BookID string
+
 	GuardSystemID string
 	GuardPostID   string
 )

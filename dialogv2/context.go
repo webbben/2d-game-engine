@@ -318,11 +318,11 @@ func (ctx DialogContext) QueueScenario(scnID defs.ScenarioID) {
 	ctx.GameState.QueueScenario(scnID)
 }
 
-func (ctx DialogContext) UnlockMapLock(mapID defs.MapID, lockID string) {
+func (ctx DialogContext) UnlockMapLock(mapID id.MapID, lockID string) {
 	ctx.GameState.UnlockMapLock(mapID, lockID)
 }
 
-func (ctx DialogContext) TravelToMap(mapID defs.MapID, spawnIndex int, hours int) {
+func (ctx DialogContext) TravelToMap(mapID id.MapID, spawnIndex int, hours int) {
 	ctx.GameState.TravelToMap(mapID, spawnIndex, hours)
 }
 
@@ -352,7 +352,7 @@ func (ctx DialogContext) GetPlayerAttributeLevel(attrID defs.AttributeID) int {
 	return attrs[attrID]
 }
 
-func (ctx DialogContext) SetMapLock(mapID defs.MapID, lockID string, lockLevel int) {
+func (ctx DialogContext) SetMapLock(mapID id.MapID, lockID string, lockLevel int) {
 	ctx.GameState.SetMapLock(mapID, lockID, lockLevel)
 }
 

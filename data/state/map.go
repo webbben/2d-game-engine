@@ -7,16 +7,16 @@ import (
 )
 
 type MapState struct {
-	ID defs.MapID
+	ID id.MapID
 
 	DisplayName string        // override from map def
-	RegionID    defs.RegionID // override from map def
+	RegionID    id.RegionID // override from map def
 
 	// if set, this map state was generated from a map generator.
 	// This means the ID of this map state does NOT match the map def (likely has a random UUID appended), since it's potentially not unique.
 	// Generated maps use the GeneratedMapDefID field to point to their map def.
 	IsGenerated       bool
-	GeneratedMapDefID defs.MapID // (generated maps only) ID of the MapDef used to make this map state.
+	GeneratedMapDefID id.MapID // (generated maps only) ID of the MapDef used to make this map state.
 
 	// scenarios that have been queued to run in this map. when this map loads, it will run the scenario at the top of this slice,
 	// if any scenario exists. otherwise, it would run it's default behavior.
@@ -88,7 +88,7 @@ type ContainerState struct {
 
 type DoorState struct {
 	// If this door goes to a generated map, then this value will be set (since generated maps don't know their true map (state) IDs until runtime)
-	OverrideDestinationMap   defs.MapID
+	OverrideDestinationMap   id.MapID
 	OverrideDestinationSpawn *int
 }
 

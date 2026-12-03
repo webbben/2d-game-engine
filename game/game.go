@@ -160,7 +160,7 @@ func NewGame() *Game {
 func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOptions) {
 	debug.StartTimer("InitializeGameWorld")
 	logz.Println("GAME", "Initializing Game World...")
-	if len(g.Dataman.MapDefs) == 0 {
+	if g.Dataman.MapDefs.Len() == 0 {
 		logz.Panicln("InitializeGameWorld", "no map defs found. are you sure you loaded all data definitions?")
 	}
 	if len(g.Dataman.CharacterDefs) == 0 {

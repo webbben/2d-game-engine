@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils/files"
 )
@@ -151,7 +152,7 @@ func ResolveTilesetPath(relTilesetPath string) string {
 }
 
 // ResolveMapPath : given a map ID, returns the full path to the map's TMJ file for loading purposes.
-func ResolveMapPath(mapID defs.MapID) string {
+func ResolveMapPath(mapID id.MapID) string {
 	return filepath.Join(gameMapsPath(), fmt.Sprintf("%s.tmj", mapID))
 }
 

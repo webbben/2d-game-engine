@@ -2,7 +2,6 @@ package world
 
 import (
 	"github.com/webbben/2d-game-engine/config"
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
@@ -20,11 +19,11 @@ func (w *World) BuildWorldGraph() {
 	logz.Println("WORLD", "Building World Graph...")
 
 	wg := worldgraph.WorldGraph{
-		Nodes:        make(map[defs.MapID]*worldgraph.MapNode),
-		MapDataCache: make(map[defs.MapID]*tiled.Map),
+		Nodes:        make(map[id.MapID]*worldgraph.MapNode),
+		MapDataCache: make(map[id.MapID]*tiled.Map),
 	}
 
-	for mapStateID := range w.Dataman.MapStates {
+	for mapStateID := range w.Dataman.MapStates.All() {
 		genMapStateIDs := w.buildGraphNode(&wg, mapStateID)
 
 		for _, genMapStateID := range genMapStateIDs {
@@ -41,23 +40,23 @@ func (w *World) BuildWorldGraph() {
 	w.WorldGraph = &wg
 }
 
-func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID) (discoveredGenMaps []defs.MapID) {
+func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID id.MapID) (discoveredGenMaps []id.MapID) {
 	if _, exists := wg.Nodes[mapStateID]; exists {
 		// it seems this map already exists... weird
 		// My friend "Big Pickle" says that this could theoretically happen, since we are adding to map states with GenerateMap. So, let's be sure we don't
 		// accidentally process the same map twice.
 		logz.Warnln("buildGraphNode", "a map node for this mapStateID already exists:", mapStateID)
-		return []defs.MapID{}
+		return []id.MapID{}
 	}
 
-	mapState := w.Dataman.GetMapState(mapStateID)
+	mapState := w.Dataman.MapStates.Get(mapStateID)
 
 	// get actual map def ID, in case this is a generated map from a template
 	mapDefID := mapStateID
 	if mapState.IsGenerated {
 		mapDefID = mapState.GeneratedMapDefID
 	}
-	mapDef := w.Dataman.GetMapDef(mapDefID)
+	mapDef := w.Dataman.MapDefs.Get(mapDefID)
 
 	node := worldgraph.MapNode{
 		ID:          mapStateID,
@@ -131,7 +130,7 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 			continue
 		}
 
-		var doorTo defs.MapID
+		var doorTo id.MapID
 		var toSpawn int
 
 		// found a door/edge; record where it goes
@@ -154,7 +153,7 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 			doorToProp, found := properties.GetStringProperty(properties.PropDoorTo, objectInfo.AllProps)
 			if found {
 				// door to a non-generated map; so, we expect to find a doorTo and toSpawn in props
-				doorTo = defs.MapID(doorToProp)
+				doorTo = id.MapID(doorToProp)
 				toSpawn, found = properties.GetIntProperty(properties.PropDoorSpawnIndex, objectInfo.AllProps)
 				if !found {
 					logz.Println("buildGraphNode", obj.ID, mapStateID)
@@ -230,7 +229,7 @@ func (w *World) buildGraphNode(wg *worldgraph.WorldGraph, mapStateID defs.MapID)
 	return discoveredGenMaps
 }
 
-func (w *World) registerGuardPost(objID int, mapID defs.MapID, coords model.Coords, objectInfo tiled.ObjectInfo) {
+func (w *World) registerGuardPost(objID int, mapID id.MapID, coords model.Coords, objectInfo tiled.ObjectInfo) {
 	// found a guard post; ensure the guard system associated with it has been created, and add the post to that system
 	guardSystemID, found := properties.GetStringProperty(properties.PropGuardSystemID, objectInfo.AllProps)
 	if !found || guardSystemID == "" {

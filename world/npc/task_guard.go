@@ -2,6 +2,7 @@ package npc
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
 	"github.com/webbben/2d-game-engine/world/guard"
@@ -53,7 +54,7 @@ func (t *GuardTask) resolvePost() {
 	t.hasPost = true
 }
 
-func (t *GuardTask) ResolveStartMap(anchor defs.MapID) defs.MapID {
+func (t *GuardTask) ResolveStartMap(anchor id.MapID) id.MapID {
 	t.resolvePost()
 	return t.post.MapID
 }

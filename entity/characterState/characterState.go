@@ -419,7 +419,7 @@ func ActivateItem(itemState *state.ItemState, dataman *datamanager.DataManager, 
 			logz.Println("ActivateItem", itemState.DefID)
 			logz.Panicln("ActivateItem", "book item didn't have a bookID")
 		}
-		bookDef := dataman.GetBookDef(itemDef.BookID)
+		bookDef := dataman.BookDefs.Get(itemDef.BookID)
 		for _, topic := range bookDef.KnowledgeTopics {
 			AddKnowledge(topic, dataman, eventBus)
 		}

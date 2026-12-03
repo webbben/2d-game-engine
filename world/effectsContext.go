@@ -235,7 +235,7 @@ func (w *World) QueueScenario(id defs.ScenarioID) {
 
 	w.EnsureMapStateExists(mapID)
 
-	mapState := w.Dataman.GetMapState(mapID)
+	mapState := w.Dataman.MapStates.Get(mapID)
 
 	// ensure this scenario is not already queued up
 	for _, scenarioID := range mapState.QueuedScenarios {
@@ -250,10 +250,10 @@ func (w *World) QueueScenario(id defs.ScenarioID) {
 	logz.Println("Scenario Queued", "queued", id, "in map", mapID)
 }
 
-func (w *World) UnlockMapLock(mapID defs.MapID, lockID string) {
+func (w *World) UnlockMapLock(mapID id.MapID, lockID string) {
 	w.EnsureMapStateExists(mapID)
 
-	mapState := w.Dataman.GetMapState(mapID)
+	mapState := w.Dataman.MapStates.Get(mapID)
 	lockState, exists := mapState.MapLocks[lockID]
 	if !exists {
 		logz.Println("UnlockMapLock", mapID, "lockID:", lockID)
@@ -271,10 +271,10 @@ func (w *World) UnlockMapLock(mapID defs.MapID, lockID string) {
 	})
 }
 
-func (w *World) SetMapLock(mapID defs.MapID, lockID string, lockLevel int) {
+func (w *World) SetMapLock(mapID id.MapID, lockID string, lockLevel int) {
 	w.EnsureMapStateExists(mapID)
 
-	mapState := w.Dataman.GetMapState(mapID)
+	mapState := w.Dataman.MapStates.Get(mapID)
 	lockState, exists := mapState.MapLocks[lockID]
 	if !exists {
 		logz.Println("UnlockMapLock", mapID, "lockID:", lockID)
@@ -298,7 +298,7 @@ func (w *World) SetMapLock(mapID defs.MapID, lockID string, lockLevel int) {
 	})
 }
 
-func (w *World) TravelToMap(mapID defs.MapID, spawnIndex int, hours int) {
+func (w *World) TravelToMap(mapID id.MapID, spawnIndex int, hours int) {
 	// Basically, we just do an EnterMap followed by a timelapse.
 	// Timelapse expects the player to be in a map, and handles changing the time and picking the correct NPCs to initialize in the map.
 
@@ -339,7 +339,7 @@ func (w *World) DropItemOnGround(itemID defs.ItemID, quantity int, durability fl
 
 	w.EnsureMapStateExists(w.ActiveMap.MapID)
 
-	mapState := w.Dataman.GetMapState(w.ActiveMap.MapID)
+	mapState := w.Dataman.MapStates.Get(w.ActiveMap.MapID)
 
 	// dropped items land on the player's tile
 	playerTile := w.Player.Entity.GetEntityInfo().TilePos

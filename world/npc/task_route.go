@@ -2,8 +2,9 @@ package npc
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
-	"github.com/webbben/2d-game-engine/logz"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
+	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/object"
 	"github.com/webbben/2d-game-engine/worldgraph"
 )
@@ -25,7 +26,7 @@ import (
 // 4) Eventually, the NPC will be in the correct destination map, and will then walk to the specific position it should be at.
 type RouteTask struct {
 	TaskBase
-	DestinationMapID defs.MapID
+	DestinationMapID id.MapID
 	pathCalculated   bool
 	worldPath        *worldgraph.WorldPath
 	worldPathIndex   int // index of the current node we are at in the world path
@@ -34,14 +35,14 @@ type RouteTask struct {
 	currentSimPath      []model.Coords
 	currentPathProgress float64 // used during simulation to determine progress in moving to the next map
 
-	lastMapID defs.MapID // the last map that the NPC was in - to confirm if changing maps works
+	lastMapID id.MapID // the last map that the NPC was in - to confirm if changing maps works
 
-	awaitingMapChange bool       // set when we send a change map occupancy event; causes code to wait until we are confirmed in the next map.
-	awaitMapChangeTo  defs.MapID // map we are waiting to change to
+	awaitingMapChange bool     // set when we send a change map occupancy event; causes code to wait until we are confirmed in the next map.
+	awaitMapChangeTo  id.MapID // map we are waiting to change to
 }
 
 type RouteTaskParams struct {
-	DestinationMapID defs.MapID
+	DestinationMapID id.MapID
 }
 
 func NewRouteTask(params RouteTaskParams, owner *NPC, p defs.TaskPriority) *RouteTask {

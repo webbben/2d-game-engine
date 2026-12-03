@@ -64,7 +64,7 @@ type GameQuestContext interface {
 
 type WorldInfoContext interface {
 	GetCurrentGameTime() clock.GameTime
-	GetMapID() MapID
+	GetMapID() id.MapID
 	GetActiveMapDef() MapDef
 	GetPlayerInfo() PlayerInfo
 }
@@ -83,10 +83,10 @@ type WorldEffectContext interface {
 	// moves the player to a new map, with the option of time passage too.
 	// Note: if hours is set, then this function calls a TimeLapse which is async; you will need to listen for the SysTimeLapse event to know
 	// when the time lapse is done.
-	TravelToMap(mapID MapID, spawnIndex int, hours int)
+	TravelToMap(mapID id.MapID, spawnIndex int, hours int)
 	QueueScenario(id ScenarioID)
-	UnlockMapLock(mapID MapID, lockID string)
-	SetMapLock(mapID MapID, lockID string, lockLevel int)
+	UnlockMapLock(mapID id.MapID, lockID string)
+	SetMapLock(mapID id.MapID, lockID string, lockLevel int)
 	GetCurrentGameTime() clock.GameTime // needed for scheduling future effects
 	EventContext
 
@@ -138,8 +138,8 @@ type WorldInitOptions struct {
 // GameScreenContext isn't actually directly used anywhere; we just have it here to keep these functions organized by intended use,
 // and to prevent the other contexts from using them. Screens just have direct access to GameContext.
 type GameScreenContext interface {
-	EnterMap(mapID MapID, spawnIndex int, doTransition bool)
-	PlacePlayerInMap(mapID MapID, x, y float64, doTransition bool)
+	EnterMap(mapID id.MapID, spawnIndex int, doTransition bool)
+	PlacePlayerInMap(mapID id.MapID, x, y float64, doTransition bool)
 
 	// NOTE: not ideal that we ref clock in here, but clock doesn't import anything so it works.
 	// we could consider moving types like GameTime into defs, but just gonna leave things as they are for now.
@@ -165,7 +165,7 @@ type GameScreenContext interface {
 
 type ActiveMapContext interface {
 	StartDialogSession(dialogProfileID DialogProfileID, npcID string)
-	StartBookSession(bookID BookID)
+	StartBookSession(bookID id.BookID)
 	TogglePlayerMenu()
 
 	ShowMiscScreen(scrID ScreenID, params any)
@@ -191,7 +191,7 @@ type SaveInfo struct {
 	UniquePlayerID  UniquePlayerID
 	CharacterName   string
 	LastPlay        time.Time
-	CurrentMapID    MapID
+	CurrentMapID    id.MapID
 	CurrentGameTime clock.GameTime
 	SaveFilePath    string
 }

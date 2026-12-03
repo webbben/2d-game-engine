@@ -18,8 +18,8 @@ import (
 type ObjectUpdateResult struct {
 	UpdateOccurred bool // if true, an update happened to the object
 
-	ChangeMapID         defs.MapID // if set, change to this map
-	ChangeMapSpawnIndex int        // spawn point index to send player to
+	ChangeMapID         id.MapID // if set, change to this map
+	ChangeMapSpawnIndex int      // spawn point index to send player to
 
 	// For beds or other "usable" objects
 
@@ -27,7 +27,7 @@ type ObjectUpdateResult struct {
 
 	// Signs
 
-	SignBookID defs.BookID // if set, a sign was activated; this is the ID that should show in the book session
+	SignBookID id.BookID // if set, a sign was activated; this is the ID that should show in the book session
 
 	// Items
 
@@ -132,7 +132,7 @@ func (obj *Object) Activate(fromX, fromY float64, params ObjectActivationParams)
 	// check if object is locked, and if so, ensure the character has the keys
 	if obj.lockID != "" {
 		// check the lock state from the map state
-		mapState := obj.dataman.GetMapState(obj.mapID)
+		mapState := obj.dataman.MapStates.Get(obj.mapID)
 		lockState := mapState.MapLocks[obj.lockID]
 		if !lockState.Unlocked {
 			// check if the NPC/player activating the door has the key

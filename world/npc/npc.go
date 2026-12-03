@@ -32,10 +32,10 @@ import (
 )
 
 type WorldContext interface {
-	GetActiveMapID() defs.MapID // this is here instead of activeMapContext so that NPCs can check it without being in the active world
-	FindWorldPath(from, to defs.MapID) (pathToGoal worldgraph.WorldPath, foundPath bool)
-	FindClosestMapType(fromMapID defs.MapID, mapType defs.MapType) (defs.MapID, bool)
-	ChangeMapOccupancyEvent(charStateID id.CharacterStateID, from, to defs.MapID, toSpawn int)
+	GetActiveMapID() id.MapID // this is here instead of activeMapContext so that NPCs can check it without being in the active world
+	FindWorldPath(from, to id.MapID) (pathToGoal worldgraph.WorldPath, foundPath bool)
+	FindClosestMapType(fromMapID id.MapID, mapType defs.MapType) (id.MapID, bool)
+	ChangeMapOccupancyEvent(charStateID id.CharacterStateID, from, to id.MapID, toSpawn int)
 	GetPlayerPosition() model.Coords
 	GetCurrentGameTime() clock.GameTime
 
@@ -64,7 +64,7 @@ type WorldContext interface {
 type ActiveMapContext interface {
 	GetMapInfo() defs.MapInfo
 	GetOverlayManager() *overlay.OverlayManager
-	RemoveNPCFromActiveMap(charStateID id.CharacterStateID, toMap defs.MapID)
+	RemoveNPCFromActiveMap(charStateID id.CharacterStateID, toMap id.MapID)
 
 	FindNPCAtPosition(c model.Coords) (NPC, bool)
 	FindObjectsAtPosition(c model.Coords) []*object.Object
@@ -544,7 +544,7 @@ func (n *NPC) WaitUntilNotMoving() {
 // start location) resolve their start map via ResolveStartMap, anchored on the map the schedule placed the NPC in the
 // previous hour. This makes placement schedule-authoritative, so NPCs end up where their schedule says even across a
 // player timeLapse (e.g. an afternoon GO_TO_TAVERN following a harbour task resolves to the harbour tavern, not home).
-func (n *NPC) scheduledMapAt(hour int) defs.MapID {
+func (n *NPC) scheduledMapAt(hour int) id.MapID {
 	if hour < 0 || hour > 23 {
 		// wrapped before the start of day: everyone was asleep at home the prior day
 		return n.CharacterStateRef.HomeMapID
@@ -605,7 +605,7 @@ func (n *NPC) SetupTaskState(gameTime clock.GameTime, customStartLocation *defs.
 // prior hour's scheduled location as their anchor), runs that same built task as the NPC's current task, and returns
 // the map the NPC should be placed in. Callers must clear the NPC's current task before calling. DO_NOTHING hours run
 // no task and return the NPC's scheduled do-nothing location (home).
-func (n *NPC) SetupScheduledTaskForPlacement(gameTime clock.GameTime) defs.MapID {
+func (n *NPC) SetupScheduledTaskForPlacement(gameTime clock.GameTime) id.MapID {
 	hour := gameTime.Hour
 	if hour < 0 || hour > 23 {
 		logz.Println("SetupScheduledTaskForPlacement", hour)

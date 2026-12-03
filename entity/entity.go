@@ -430,8 +430,8 @@ type NewCharacterStateParams struct {
 	OverrideDialogProfileID defs.DialogProfileID // if set, this will be used instead of the one set in the character def
 	OverrideScheduleID      defs.ScheduleID      // if set, this will be used instead of the one set in the character def
 
-	InitialMapID defs.MapID
-	HomeMapID    defs.MapID
+	InitialMapID id.MapID
+	HomeMapID    id.MapID
 	HomeMapBedID int
 }
 

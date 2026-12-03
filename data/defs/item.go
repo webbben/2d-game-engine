@@ -1,6 +1,7 @@
 package defs
 
 import (
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
@@ -63,11 +64,11 @@ type ItemDef struct {
 	// Armor (body/head/footwear, shield auxes, etc)
 
 	Protection BaseProtection // amount of protection this piece of armor gives
-	HitSFX     SoundID // sound effect played when this armor is hit
+	HitSFX     SoundID        // sound effect played when this armor is hit
 
 	// Book
 
-	BookID BookID // if this is a book, set this to the book ID
+	BookID id.BookID // if this is a book, set this to the book ID
 
 	// Effects
 

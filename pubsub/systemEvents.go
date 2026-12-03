@@ -61,13 +61,13 @@ func (eb *EventBus) SysEntityDied(charID id.CharacterStateID) {
 
 type SysEventChangeMapOccupancyParams struct {
 	CharacterStateID id.CharacterStateID
-	From, To         defs.MapID
+	From, To         id.MapID
 	ToSpawn          int
 }
 
 // SysChangeMapOccupancy changes map occupancy for an NPC.
 // WARNING: Do not use outside of the game engine! Game projects should not call system events.
-func (eb *EventBus) SysChangeMapOccupancy(charStateID id.CharacterStateID, from, to defs.MapID, toSpawn int) {
+func (eb *EventBus) SysChangeMapOccupancy(charStateID id.CharacterStateID, from, to id.MapID, toSpawn int) {
 	params := SysEventChangeMapOccupancyParams{
 		CharacterStateID: charStateID,
 		From:             from,

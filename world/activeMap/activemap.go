@@ -40,10 +40,10 @@ import (
 )
 
 type WorldContext interface {
-	GenerateCharacter(chargen defs.CharacterGenerator, initialMap defs.MapID, homeMap defs.MapID, homeMapBedID int) id.CharacterStateID
+	GenerateCharacter(chargen defs.CharacterGenerator, initialMap id.MapID, homeMap id.MapID, homeMapBedID int) id.CharacterStateID
 	HandleMapDoor(result object.ObjectUpdateResult)
-	FindWorldPath(from, to defs.MapID) (pathToGoal worldgraph.WorldPath, found bool)
-	ChangeMapOccupancy(charStateID id.CharacterStateID, fromMap, toMap defs.MapID, toSpawn int)
+	FindWorldPath(from, to id.MapID) (pathToGoal worldgraph.WorldPath, found bool)
+	ChangeMapOccupancy(charStateID id.CharacterStateID, fromMap, toMap id.MapID, toSpawn int)
 }
 
 type PathfindingSnapshot struct {
@@ -53,7 +53,7 @@ type PathfindingSnapshot struct {
 // ActiveMap contains information about the current room the player is in
 type ActiveMap struct {
 	debugData debugData
-	MapID     defs.MapID
+	MapID     id.MapID
 	MapDef    defs.MapDef
 
 	// booleans that can be set to restrict player or map updates (these are just mirroring what's set in Update)
@@ -196,7 +196,7 @@ func NewActiveMap(
 	om *overlay.OverlayManager,
 	gameCtx defs.GameContext,
 	worldCtx WorldContext,
-	mapID defs.MapID,
+	mapID id.MapID,
 	playerMenu screen.Screen,
 	regenImages bool,
 ) *ActiveMap {
@@ -400,7 +400,7 @@ func (m *ActiveMap) addAllObjectsToMap(layer tiled.Layer) {
 }
 
 func (m *ActiveMap) loadDroppedItems() {
-	mapState := m.dataman.GetMapState(m.MapID)
+	mapState := m.dataman.MapStates.Get(m.MapID)
 	i := 0
 	for i < len(mapState.MapItems) {
 		st := mapState.MapItems[i]
@@ -553,7 +553,7 @@ func (m *ActiveMap) IsTileEntityCollision(c model.Coords, excludeEntID string) b
 func (mi *ActiveMap) AddObjectToMap(obj tiled.Object, m tiled.Map) {
 	o := object.LoadObject(obj, m, mi.audioman, mi.dataman, mi.eventBus, mi.MapID, mi)
 
-	mapState := mi.dataman.GetMapState(mi.MapID)
+	mapState := mi.dataman.MapStates.Get(mi.MapID)
 
 	// ensure no collision with dropped items in map, since those create new artificial object IDs starting from the end of the range used by real authored objects.
 	st, mapItemFound := findMapItem(mapState, o.ID)
@@ -1138,7 +1138,7 @@ func (mi *ActiveMap) HandleObjectUpdate(result object.ObjectUpdateResult, obj *o
 		// a light was turned on or off; recalculate light intensity grid
 		mi.buildLightIntensityGrid()
 	case object.TypeItem:
-		mapState := mi.dataman.GetMapState(mi.MapID)
+		mapState := mi.dataman.MapStates.Get(mi.MapID)
 		itemState, found := findMapItem(mapState, result.PickedUpItemObjID)
 		if !found {
 			// picked up an item that doesn't exist?
@@ -1166,7 +1166,7 @@ func (mi *ActiveMap) HandleObjectUpdate(result object.ObjectUpdateResult, obj *o
 }
 
 func (m *ActiveMap) removeItemObject(objID int) {
-	mapState := m.dataman.GetMapState(m.MapID)
+	mapState := m.dataman.MapStates.Get(m.MapID)
 	found := false
 	for i, st := range mapState.MapItems {
 		if st.ID == objID {

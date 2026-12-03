@@ -50,7 +50,7 @@ type Object struct {
 
 	targetedByNPC id.CharacterStateID // if set, this means an NPC is currently trying to come and activate this object.
 
-	mapID defs.MapID // used for knowing which map state to check
+	mapID id.MapID // used for knowing which map state to check
 
 	ID         int             // the ID property from Tiled; just a counter.
 	Type       defs.ObjectType // NOT from Tiled; set by our code in Load
@@ -226,7 +226,7 @@ func (obj Object) CanBeOpenedBy(lockIDs []string) bool {
 	if obj.lockID == "" {
 		return true
 	}
-	if obj.dataman.GetMapState(obj.mapID).MapLocks[obj.lockID].Unlocked {
+	if obj.dataman.MapStates.Get(obj.mapID).MapLocks[obj.lockID].Unlocked {
 		return true
 	}
 	return slices.Contains(lockIDs, obj.lockID)
@@ -375,7 +375,7 @@ func newObjectScaffolding(
 	audioman *audio.AudioManager,
 	dataman *datamanager.DataManager,
 	worldCtx WorldContext,
-	mapID defs.MapID,
+	mapID id.MapID,
 	width, height int, // only required if the object has no images embedded in it
 ) *Object {
 	utils.PanicAssert(dataman != nil, "dataman was nil")
@@ -446,7 +446,7 @@ func (o *Object) SetImageFrames(frames []*ebiten.Image) {
 	o.rebuildRect()
 }
 
-func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dataman *datamanager.DataManager, eventBus *pubsub.EventBus, mapID defs.MapID, world WorldContext) *Object {
+func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dataman *datamanager.DataManager, eventBus *pubsub.EventBus, mapID id.MapID, world WorldContext) *Object {
 	if dataman == nil {
 		panic("dataman was nil")
 	}
@@ -523,7 +523,7 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 			lockID = GetDefaultLockID(o.ID)
 		}
 		// confirm that this lockID is in the map state
-		mapState := dataman.GetMapState(mapID)
+		mapState := dataman.MapStates.Get(mapID)
 		if _, exists := mapState.MapLocks[lockID]; !exists {
 			logz.Panicln("LoadObject", "lock ID not found in map state:", lockID, "mapID:", mapID)
 		}
@@ -587,7 +587,7 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 	// check for emitter
 	emitterID, found := properties.GetStringProperty(properties.PropEmitterID, allProps)
 	if found {
-		emitterParams := dataman.GetEmitter(emitterID)
+		emitterParams := dataman.Emitters.Get(emitterID)
 		o.Emitter = particle.NewEmitter(emitterParams)
 		emitterOffsetY, found := properties.GetIntProperty(properties.PropEmitterOffsetY, allProps)
 		if found {

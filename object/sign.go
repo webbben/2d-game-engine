@@ -1,13 +1,13 @@
 package object
 
 import (
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/tiled/properties"
 )
 
 type Sign struct {
-	bookID defs.BookID
+	bookID id.BookID
 }
 
 func (obj *Object) loadSignObject(allProps []properties.Property) {
@@ -18,7 +18,7 @@ func (obj *Object) loadSignObject(allProps []properties.Property) {
 	if bookID == "" {
 		logz.Panicln("loadSignObject", "book_id was empty!", obj.ID)
 	}
-	obj.Sign.bookID = defs.BookID(bookID)
+	obj.Sign.bookID = id.BookID(bookID)
 }
 
 func (obj *Object) activateSign() ObjectUpdateResult {

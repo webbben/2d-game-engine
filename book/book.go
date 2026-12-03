@@ -7,6 +7,7 @@ import (
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/dialogv2"
 	"github.com/webbben/2d-game-engine/display"
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
@@ -30,7 +31,7 @@ import (
 // In the future, I'll probably make a pageable book or something like that.
 type BookSession struct {
 	exit    bool
-	bookID  defs.BookID
+	bookID  id.BookID
 	bookDef defs.BookDef
 
 	audioman *audio.AudioManager
@@ -53,7 +54,7 @@ type BookSession struct {
 	closeBtn *button.Button
 }
 
-func (bs BookSession) GetBookID() defs.BookID {
+func (bs BookSession) GetBookID() id.BookID {
 	return bs.bookID
 }
 
@@ -66,7 +67,7 @@ func (bs BookSession) Dimensions() (dx, dy int) {
 // If linewriter max height is set, then the page will be made to be that tall, and paging will be in effect.
 // If linewriter max height is unset (0), then we will make the book scrollable, so that instead of paging, you use the mouse wheel to scroll and see all the text.
 func NewBookSession(
-	bookID defs.BookID,
+	bookID id.BookID,
 	dataman *datamanager.DataManager,
 	audioman *audio.AudioManager,
 	eventBus *pubsub.EventBus,
@@ -102,7 +103,7 @@ func NewBookSession(
 	sesh := &BookSession{
 		audioman:  audioman,
 		bookID:    bookID,
-		bookDef:   dataman.GetBookDef(bookID),
+		bookDef:   dataman.BookDefs.Get(bookID),
 		b:         box.NewBox(params.BoxTileset, params.BoxOrigin),
 		titleFont: params.TitleFont,
 	}

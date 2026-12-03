@@ -78,7 +78,7 @@ type World struct {
 	ActiveMap *activemap.ActiveMap
 
 	// tracks which NPCs are in which maps; this is what is checked to determine if an NPC should show up in an ActiveMap or not.
-	MapOccupancy map[defs.MapID][]id.CharacterStateID
+	MapOccupancy map[id.MapID][]id.CharacterStateID
 
 	// Ongoing fights. See combat.go. A slice with a linear scan, since simultaneous fights should be
 	// rare and the alternative (a membership index) would be a second copy of the same fact.
@@ -154,7 +154,7 @@ func NewWorld(
 	// this ensures all map states exist, and also effectively that all NPC states exist, since everytime it encounters a bed for an NPC it ensures that NPC's state
 	// has been created too.
 	// Note: this does NOT handle map generators; those are built as they are found during the world graph building process (below).
-	for id, def := range w.Dataman.MapDefs {
+	for id, def := range w.Dataman.MapDefs.All() {
 		if def.IsMapGenTemplate {
 			// don't initialize a map state for template map defs; they aren't directly representing a specific map
 			continue
@@ -190,7 +190,7 @@ func NewWorld(
 
 func (w *World) populateNPCMap() {
 	w.NPCs = make(map[id.CharacterStateID]*npc.NPC)
-	w.MapOccupancy = make(map[defs.MapID][]id.CharacterStateID)
+	w.MapOccupancy = make(map[id.MapID][]id.CharacterStateID)
 
 	for charID, charState := range w.Dataman.CharacterStates {
 		if charID == id.PlayerStateID {
@@ -302,7 +302,7 @@ func (w *World) assignGuardPosts() {
 	}
 }
 
-func (w *World) EnterMapAtPosition(mapID defs.MapID, x, y float64, doTransition bool) {
+func (w *World) EnterMapAtPosition(mapID id.MapID, x, y float64, doTransition bool) {
 	loadFunc := func(ctx defs.GameContext) {
 		w.setupNewMap(mapID)
 		w.ActiveMap.PlacePlayerAtPosition(w.Player, x, y)
@@ -323,7 +323,7 @@ func (w *World) EnterMapAtPosition(mapID defs.MapID, x, y float64, doTransition 
 }
 
 // EnterMap sets up a map and puts the player in it at the given position. meant for use once player already exists in game state
-func (w *World) EnterMap(mapID defs.MapID, playerSpawnIndex int, doTransition bool) {
+func (w *World) EnterMap(mapID id.MapID, playerSpawnIndex int, doTransition bool) {
 	loadFunc := func(ctx defs.GameContext) {
 		logz.Println("EnterMap", "start")
 		w.setupNewMap(mapID)
@@ -348,7 +348,7 @@ func (w *World) EnterMap(mapID defs.MapID, playerSpawnIndex int, doTransition bo
 	}
 }
 
-func (w *World) setupNewMap(mapID defs.MapID) {
+func (w *World) setupNewMap(mapID id.MapID) {
 	if !w.SimPaused.Load() {
 		logz.Panicln("setupNewMap", "setting up new map, but simulation isn't paused.")
 	}
@@ -383,7 +383,7 @@ func (w *World) setupNewMap(mapID defs.MapID) {
 
 	// figure out which NPCs should be added to the map
 	// check if a scenario should be loaded into the map
-	mapState := w.Dataman.GetMapState(mapID)
+	mapState := w.Dataman.MapStates.Get(mapID)
 	if len(mapState.QueuedScenarios) > 0 {
 		scenarioID := mapState.QueuedScenarios[0]
 		mapState.QueuedScenarios = mapState.QueuedScenarios[1:]
@@ -504,21 +504,21 @@ func (w *World) SetPlayerName(name string) {
 	w.Player.CharacterStateRef.DisplayName = name
 }
 
-func (w *World) FindWorldPath(from, to defs.MapID) (pathToGoal worldgraph.WorldPath, found bool) {
+func (w *World) FindWorldPath(from, to id.MapID) (pathToGoal worldgraph.WorldPath, found bool) {
 	if w.WorldGraph == nil {
 		logz.Panicln("WORLD", "tried to get world path, but world graph was nil!")
 	}
 	return w.WorldGraph.FindPath(from, to)
 }
 
-func (w *World) FindClosestMapType(from defs.MapID, mapType defs.MapType) (defs.MapID, bool) {
+func (w *World) FindClosestMapType(from id.MapID, mapType defs.MapType) (id.MapID, bool) {
 	if w.WorldGraph == nil {
 		logz.Panic("worldgraph was nil")
 	}
 	return w.WorldGraph.FindClosestMapType(from, mapType)
 }
 
-func (w *World) ChangeMapOccupancyEvent(charStateID id.CharacterStateID, from, to defs.MapID, toSpawn int) {
+func (w *World) ChangeMapOccupancyEvent(charStateID id.CharacterStateID, from, to id.MapID, toSpawn int) {
 	w.EventBus.SysChangeMapOccupancy(charStateID, from, to, toSpawn)
 }
 
@@ -611,7 +611,7 @@ func (w *World) OnEvent(e defs.Event) {
 // 2. update character state 'currentMap' field
 //
 // 3. if entering the active map, also places the NPC in at the spawn point
-func (w *World) ChangeMapOccupancy(charStateID id.CharacterStateID, from, to defs.MapID, toSpawn int) {
+func (w *World) ChangeMapOccupancy(charStateID id.CharacterStateID, from, to id.MapID, toSpawn int) {
 	if from == "" {
 		panic("from was empty!")
 	}
@@ -707,7 +707,7 @@ func (w *World) ChangeMapOccupancy(charStateID id.CharacterStateID, from, to def
 	})
 }
 
-func (w *World) GetActiveMapID() defs.MapID {
+func (w *World) GetActiveMapID() id.MapID {
 	if w.ActiveMap == nil {
 		return ""
 	}

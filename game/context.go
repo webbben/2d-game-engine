@@ -14,7 +14,7 @@ import (
 
 // PlacePlayerInMap is the same as EnterMap, but for putting the player at a specific position (instead of just at a spawn point).
 // Used by the LoadGame flow, since you will be appearing not at a spawn point, but at the position you were in last when the game was saved.
-func (g *Game) PlacePlayerInMap(mapID defs.MapID, x, y float64, doTransition bool) {
+func (g *Game) PlacePlayerInMap(mapID id.MapID, x, y float64, doTransition bool) {
 	if g.World == nil {
 		panic("world was nil! you can't use this context function if the world doesn't exist yet...")
 	}
@@ -51,7 +51,7 @@ func (g *Game) SetGameTime(gt clock.GameTime) {
 	g.World.Clock.SetGameTime(gt)
 }
 
-func (g *Game) GetMapID() defs.MapID {
+func (g *Game) GetMapID() id.MapID {
 	if g.World == nil {
 		return ""
 	}
@@ -154,7 +154,7 @@ func (g *Game) GetEntityAvatar(charStateID id.CharacterStateID, params defs.GetE
 	return entityAvatar
 }
 
-func (g *Game) StartBookSession(bookID defs.BookID) {
+func (g *Game) StartBookSession(bookID id.BookID) {
 	g.requireWorld()
 	g.World.ActiveMap.StartBookSession(bookID, g.GetPlayerInfo(), config.DefaultBookSessionParams)
 }

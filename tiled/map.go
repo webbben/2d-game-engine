@@ -10,7 +10,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/config"
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/imgutil/rendering"
 	"github.com/webbben/2d-game-engine/internal/debug"
@@ -21,14 +21,14 @@ import (
 )
 
 var (
-	mapDefCache   = make(map[defs.MapID]*Map)
+	mapDefCache   = make(map[id.MapID]*Map)
 	mapCacheMutex sync.RWMutex
 	useCache      bool = true
 )
 
 func ClearMapCache() {
 	mapCacheMutex.Lock()
-	mapDefCache = make(map[defs.MapID]*Map)
+	mapDefCache = make(map[id.MapID]*Map)
 	mapCacheMutex.Unlock()
 }
 
@@ -45,7 +45,7 @@ func ClearCachedTileImageMaps() {
 // NOTE: This function takes the Map DEF ID, not the map state. Map states for generated maps don't match the map def, since they aren't unique.
 // NOTE: 2026-06-05: it looks like regenImages is always false; the only place that causes images to actually generate is tiled/map.go:66 which checks
 // if a tileset exists, and generates the tiles if not. So, technically, this param is unused, but leaving it here for now in case it becomes useful in the future.
-func LoadMap(mapDefID defs.MapID, regenImages bool) *Map {
+func LoadMap(mapDefID id.MapID, regenImages bool) *Map {
 	if !regenImages && useCache {
 		mapCacheMutex.RLock()
 		cached, ok := mapDefCache[mapDefID]

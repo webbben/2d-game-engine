@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/webbben/2d-game-engine/data/datamanager"
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
@@ -25,7 +24,7 @@ type Post struct {
 	ID       id.GuardPostID
 	SystemID id.GuardSystemID
 	ObjectID int          // object ID in Tiled map
-	MapID    defs.MapID   // the map this post is found in
+	MapID    id.MapID     // the map this post is found in
 	Coords   model.Coords // the coordinate position of this post in the map
 	Facing   byte         // the direction a guard faces in while at this post
 }
@@ -38,7 +37,7 @@ func newGuardSystem(sysID id.GuardSystemID, dataman *datamanager.DataManager) *G
 	}
 }
 
-func (gs *GuardSystem) AddPost(mapID defs.MapID, objectID int, coords model.Coords, facing byte) id.GuardPostID {
+func (gs *GuardSystem) AddPost(mapID id.MapID, objectID int, coords model.Coords, facing byte) id.GuardPostID {
 	postID := id.GuardPostID(fmt.Sprintf("%s_%v", mapID, objectID))
 
 	if _, exists := gs.posts[postID]; exists {

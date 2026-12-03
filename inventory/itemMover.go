@@ -7,10 +7,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/item"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/ui/overlay"
 	"github.com/webbben/2d-game-engine/utils"
 )
@@ -185,7 +186,7 @@ func (im *ItemMover) Draw(om *overlay.OverlayManager) {
 
 type ItemMoverUpdateResult struct {
 	OpenBook     bool
-	BookID       defs.BookID
+	BookID       id.BookID
 	LastHeldItem defs.ItemID
 	DropItem     bool
 }

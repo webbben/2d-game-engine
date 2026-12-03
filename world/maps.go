@@ -20,13 +20,13 @@ import (
 // So, anytime you're dealing with a map, just run this function to make sure its state exists and/or has been instantiated correctly.
 //
 // Warning: this should NOT be used on "template" map defs.
-func (w *World) EnsureMapStateExists(mapID defs.MapID) {
-	if w.Dataman.MapStateExists(mapID) {
+func (w *World) EnsureMapStateExists(mapID id.MapID) {
+	if w.Dataman.MapStates.Exists(mapID) {
 		return
 	}
 
 	// make sure def exists for this mapID
-	def := w.Dataman.GetMapDef(mapID)
+	def := w.Dataman.MapDefs.Get(mapID)
 	if def.IsMapGenTemplate {
 		// shouldn't create a map state for this mapID, since it's just a template
 		logz.Println("EnsureMapStateExists", mapID)
@@ -42,15 +42,15 @@ func (w *World) EnsureMapStateExists(mapID defs.MapID) {
 // since it would cause duplicate NPCs to be recreated.
 //
 // can pass a customMapStateID; only intended for use when generating maps using a map generator.
-func (w *World) CreateNewMapState(mapID defs.MapID, customMapStateID string) {
-	if w.Dataman.MapStateExists(mapID) {
+func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
+	if w.Dataman.MapStates.Exists(mapID) {
 		logz.Println("CreateNewMapState", mapID)
 		logz.Panicln("CreateNewMapState", "tried to create a new map state, but one already exists")
 	}
 
 	mapStateID := mapID
 	if customMapStateID != "" {
-		mapStateID = defs.MapID(customMapStateID)
+		mapStateID = id.MapID(customMapStateID)
 	}
 
 	mapState := state.MapState{
@@ -191,14 +191,14 @@ func (w *World) CreateNewMapState(mapID defs.MapID, customMapStateID string) {
 				// find out if this is a predefined container inventory, or if we should generate one
 				// check for container_def_id
 				if containerDefID, found := properties.GetStringProperty(properties.PropContainerDefID, objectInfo.AllProps); found {
-					containerDef := w.Dataman.GetContainerDef(containerDefID)
+					containerDef := w.Dataman.ContainerDefs.Get(containerDefID)
 					containerState.Inventory = item.ConvertInitialItemStateDefs(containerDef.Inventory)
 				} else if containerGenID, found := properties.GetStringProperty(properties.PropContainerGenID, objectInfo.AllProps); found {
-					containerGen := w.Dataman.GetContainerGenerator(containerGenID)
+					containerGen := w.Dataman.ContainerGenerators.Get(containerGenID)
 					containerState.Inventory = item.ConvertInitialItemStateDefs(containerGen.GenerateItems(w.GameCtx))
 				} else {
 					// no def or gen; use default generator
-					containerGen := w.Dataman.GetContainerGenerator(config.DefaultContainerGeneratorID)
+					containerGen := w.Dataman.ContainerGenerators.Get(config.DefaultContainerGeneratorID)
 
 					containerState.Inventory = item.ConvertInitialItemStateDefs(containerGen.GenerateItems(w.GameCtx))
 				}
@@ -208,16 +208,16 @@ func (w *World) CreateNewMapState(mapID defs.MapID, customMapStateID string) {
 		}
 	}
 
-	w.Dataman.LoadMapState(mapState)
+	w.Dataman.MapStates.Load(&mapState)
 }
 
-func (w *World) GenerateMap(mapGeneratorID string, returnMapID defs.MapID, returnSpawnIndex int) defs.MapID {
-	mapGen := w.Dataman.GetMapGenerator(mapGeneratorID)
+func (w *World) GenerateMap(mapGeneratorID string, returnMapID id.MapID, returnSpawnIndex int) id.MapID {
+	mapGen := w.Dataman.MapGenerators.Get(mapGeneratorID)
 
 	mapGen.Validate()
 
 	// ensure the mapDefID set in the map generator is a template map
-	def := w.Dataman.GetMapDef(mapGen.MapDefID)
+	def := w.Dataman.MapDefs.Get(mapGen.MapDefID)
 	if !def.IsMapGenTemplate {
 		logz.Println("GenerateMap", mapGen.MapDefID)
 		logz.Panicln("GenerateMap", "map generator linked to a mapDef that wasn't a template map")
@@ -230,7 +230,7 @@ func (w *World) GenerateMap(mapGeneratorID string, returnMapID defs.MapID, retur
 
 	// now, get the map state and make the changes we need
 
-	mapState := w.Dataman.GetMapState(defs.MapID(mapStateID))
+	mapState := w.Dataman.MapStates.Get(id.MapID(mapStateID))
 	utils.PanicAssert(mapStateID == string(mapState.ID), "created map state isn't using the custom map state id... "+mapStateID+" vs "+string(mapState.ID))
 
 	mapState.IsGenerated = true

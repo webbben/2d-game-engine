@@ -67,7 +67,7 @@ func (c ConditionRand) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionMapID struct {
-	MapID defs.MapID
+	MapID id.MapID
 }
 
 func (c ConditionMapID) IsMet(ctx defs.ConditionContext) bool {
@@ -76,7 +76,7 @@ func (c ConditionMapID) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionRegion struct {
-	RegionID defs.RegionID
+	RegionID id.RegionID
 }
 
 func (c ConditionRegion) IsMet(ctx defs.ConditionContext) bool {

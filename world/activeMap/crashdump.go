@@ -4,9 +4,10 @@ import (
 	"fmt"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/entity"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/object"
 )
 
@@ -71,17 +72,17 @@ type CrashObjectSnapshot struct {
 	UserID string `json:"user_id,omitempty"`
 
 	// gate and door specifics
-	GateIsOpen    bool       `json:"gate_is_open,omitempty"`
-	DoorTargetMap defs.MapID `json:"door_target_map,omitempty"`
-	DoorSpawnIdx  int        `json:"door_spawn_index,omitempty"`
+	GateIsOpen    bool     `json:"gate_is_open,omitempty"`
+	DoorTargetMap id.MapID `json:"door_target_map,omitempty"`
+	DoorSpawnIdx  int      `json:"door_spawn_index,omitempty"`
 }
 
 // CrashStateSnapshot is the whole dump: which map we were on, what was on it, and what each character was doing.
 type CrashStateSnapshot struct {
-	MapID      defs.MapID `json:"map_id"`
-	TileWidth  int        `json:"tile_width"`
-	TileHeight int        `json:"tile_height"`
-	CostMap    [][]int    `json:"cost_map,omitempty"`
+	MapID      id.MapID `json:"map_id"`
+	TileWidth  int      `json:"tile_width"`
+	TileHeight int      `json:"tile_height"`
+	CostMap    [][]int  `json:"cost_map,omitempty"`
 
 	Player  *CrashEntitySnapshot  `json:"player,omitempty"`
 	NPCs    []CrashNPCSnapshot    `json:"npcs"`

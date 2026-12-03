@@ -8,9 +8,7 @@ import (
 )
 
 type (
-	MapID    string
-	RegionID string
-	MapType  string
+	MapType string
 )
 
 const (
@@ -29,8 +27,8 @@ const (
 // - Doors: these are placed in the map as objects
 //   - initial door locks are set in the object properties
 type MapDef struct {
-	ID          MapID
-	Region      RegionID // the overall location you are in, such as which city, or which forest, etc.
+	ID          id.MapID
+	Region      id.RegionID // the overall location you are in, such as which city, or which forest, etc.
 	DisplayName string
 	Type        MapType // If you set a type, it may enable some extra logic for things like NPC tasks (ex: if a "tavern", NPCs with "go to tavern" task can find this as an option.)
 
@@ -61,7 +59,7 @@ func (md MapDef) Validate() {
 // A MapLock is used for pairing a lock ID to the map that has the locked object in it.
 // Mostly used in places like quest actions.
 type MapLock struct {
-	MapID  MapID
+	MapID  id.MapID
 	LockID string
 }
 
@@ -81,11 +79,11 @@ type ContainerGenerator interface {
 // "filler" in a game. But, better to use a MapGenerator than to make 20 individual identical maps for a bunch of generic villagers.
 type MapGenerator struct {
 	ID       string
-	MapDefID MapID // the map def to use
+	MapDefID id.MapID // the map def to use
 
 	// Overrides: the following are for overriding fields from MapDef
 	OverrideDisplayName string
-	OverrideRegion      RegionID
+	OverrideRegion      id.RegionID
 
 	// The following defines how NPCs can be given a home/generated in this map
 	// If more characters (in either slice) are defined than there are beds in the map, it panics.
@@ -189,7 +187,7 @@ type WaveParams struct {
 }
 
 type MapInfo struct {
-	MapID         MapID
+	MapID         id.MapID
 	DisplayName   string
 	Width, Height int
 }

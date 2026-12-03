@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/internal/path_finding"
 	"github.com/webbben/2d-game-engine/logz"
@@ -21,14 +22,14 @@ import (
 //
 // So, every "door"/edge is supposed to have a corresponding spawn point.
 type MapEdge struct {
-	To           defs.MapID
+	To           id.MapID
 	ToSpawn      int          // the spawn point this takes you to in the "to" map (where you arrive)
 	EdgeCoords   model.Coords // the position where the character should walk before using the door/edge.
 	EdgeObjectID int          // actual ID (from tiled) of the object that represents the door. this is for checking if the character can open the door (i.e. is it locked)
 }
 
 type MapNode struct {
-	ID          defs.MapID
+	ID          id.MapID
 	Edges       []MapEdge
 	SpawnPoints map[int]model.Coords
 	Type        defs.MapType
@@ -43,23 +44,23 @@ type MapNode struct {
 // - at some point, we might even need to check if the in-map path has things like locked gates, and track those locks too.
 // - this also means that anytime a lock is changed (lock added or removed), these cached routes will need to be marked dirty and recalculated.
 type WorldGraph struct {
-	Nodes map[defs.MapID]*MapNode
+	Nodes map[id.MapID]*MapNode
 
 	// a cache of all map data. mainly used for access to cost maps, so we can calculate local paths.
 	// we purposely remove data like tile image data, since we don't use image data for path finding.
-	MapDataCache map[defs.MapID]*tiled.Map
+	MapDataCache map[id.MapID]*tiled.Map
 }
 
-func (wg *WorldGraph) FindPath(from, to defs.MapID) (pathToGoal WorldPath, foundPath bool) {
+func (wg *WorldGraph) FindPath(from, to id.MapID) (pathToGoal WorldPath, foundPath bool) {
 	if from == to {
 		logz.Panicln("WorldGraph", "tried to find path to the same map:", from)
 	}
 
-	visited := map[defs.MapID]bool{}
-	prev := map[defs.MapID]defs.MapID{}
-	prevEdge := map[defs.MapID]MapEdge{}
+	visited := map[id.MapID]bool{}
+	prev := map[id.MapID]id.MapID{}
+	prevEdge := map[id.MapID]MapEdge{}
 
-	queue := []defs.MapID{from}
+	queue := []id.MapID{from}
 	visited[from] = true
 
 	for len(queue) > 0 {
@@ -100,7 +101,7 @@ func (wg *WorldGraph) FindPath(from, to defs.MapID) (pathToGoal WorldPath, found
 	return WorldPath{}, false
 }
 
-func (wg *WorldGraph) localDistance(mapID defs.MapID, start, goal model.Coords) (int, bool) {
+func (wg *WorldGraph) localDistance(mapID id.MapID, start, goal model.Coords) (int, bool) {
 	mapData := wg.MapDataCache[mapID]
 	if mapData == nil {
 		logz.PanicCtx("localDistance", "no map data found in cache", mapID)
@@ -118,7 +119,7 @@ func (wg *WorldGraph) localDistance(mapID defs.MapID, start, goal model.Coords) 
 }
 
 type MapPoint struct {
-	MapID  defs.MapID
+	MapID  id.MapID
 	Coords model.Coords
 }
 
@@ -176,7 +177,7 @@ func (wg *WorldGraph) GetDistance(from, to MapPoint) (int, bool) {
 
 // prev: gets you the mapID that came before this mapID
 // prevEdge: gets you the mapEdge that sent you to this mapID
-func (wg *WorldGraph) reconstructPath(prev map[defs.MapID]defs.MapID, prevEdge map[defs.MapID]MapEdge, start, goal defs.MapID) []PathStep {
+func (wg *WorldGraph) reconstructPath(prev map[id.MapID]id.MapID, prevEdge map[id.MapID]MapEdge, start, goal id.MapID) []PathStep {
 	path := []PathStep{}
 
 	for current := goal; current != start; {
@@ -243,9 +244,9 @@ func (wg *WorldGraph) reconstructPath(prev map[defs.MapID]defs.MapID, prevEdge m
 	return path
 }
 
-func (wg *WorldGraph) FindClosestMapType(fromID defs.MapID, mapType defs.MapType) (defs.MapID, bool) {
-	visited := map[defs.MapID]bool{}
-	queue := []defs.MapID{fromID}
+func (wg *WorldGraph) FindClosestMapType(fromID id.MapID, mapType defs.MapType) (id.MapID, bool) {
+	visited := map[id.MapID]bool{}
+	queue := []id.MapID{fromID}
 
 	for len(queue) > 0 {
 		current := queue[0]
@@ -278,7 +279,7 @@ func (wg *WorldGraph) FindClosestMapType(fromID defs.MapID, mapType defs.MapType
 }
 
 // FindObject searches the cached map data for an object of the given ID, and returns it if it exists.
-func (wg *WorldGraph) FindObject(mapID defs.MapID, objID int) (tiled.Object, bool) {
+func (wg *WorldGraph) FindObject(mapID id.MapID, objID int) (tiled.Object, bool) {
 	mapData, exists := wg.MapDataCache[mapID]
 	if !exists {
 		logz.Panicln("FindObject", "map not found in map cache:", mapID)
@@ -287,8 +288,8 @@ func (wg *WorldGraph) FindObject(mapID defs.MapID, objID int) (tiled.Object, boo
 }
 
 type WorldPath struct {
-	FromMapID defs.MapID
-	ToMapID   defs.MapID
+	FromMapID id.MapID
+	ToMapID   id.MapID
 	Path      []PathStep
 }
 
@@ -350,7 +351,7 @@ func (wp WorldPath) Distance() int {
 // and the last step will not have an edge (since the character will have arrived at the destination map).
 type PathStep struct {
 	SpawnCoords model.Coords // the coords of the spawn point where the character arrives in this map/path step
-	MapID       defs.MapID
+	MapID       id.MapID
 	NextEdge    *MapEdge // the edge this step heads to, if going to a new map
 	MapPath     []model.Coords
 }

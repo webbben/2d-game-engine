@@ -66,19 +66,19 @@ func (g *Game) QueueScenario(id defs.ScenarioID) {
 	g.World.QueueScenario(id)
 }
 
-func (g *Game) UnlockMapLock(mapID defs.MapID, lockID string) {
+func (g *Game) UnlockMapLock(mapID id.MapID, lockID string) {
 	g.requireWorld()
 	g.World.UnlockMapLock(mapID, lockID)
 }
 
-func (g *Game) SetMapLock(mapID defs.MapID, lockID string, lockLevel int) {
+func (g *Game) SetMapLock(mapID id.MapID, lockID string, lockLevel int) {
 	g.requireWorld()
 	g.World.SetMapLock(mapID, lockID, lockLevel)
 }
 
 // EnterMap adds the player to a map. creates the active map too, in the process.
 // Used in the NewGame flow to actually put the player in a map once his character has been created.
-func (g *Game) EnterMap(mapID defs.MapID, spawnIndex int, doTransition bool) {
+func (g *Game) EnterMap(mapID id.MapID, spawnIndex int, doTransition bool) {
 	g.requireWorld()
 	g.World.EnterMap(mapID, spawnIndex, doTransition)
 }
@@ -98,7 +98,7 @@ func (g *Game) RemoveRole(roleID defs.RoleID) {
 	g.World.RemoveRole(roleID)
 }
 
-func (g *Game) TravelToMap(mapID defs.MapID, spawnIndex int, hours int) {
+func (g *Game) TravelToMap(mapID id.MapID, spawnIndex int, hours int) {
 	g.requireWorld()
 	g.World.TravelToMap(mapID, spawnIndex, hours)
 }

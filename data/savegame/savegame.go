@@ -20,6 +20,7 @@ import (
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/quest"
+	"github.com/webbben/2d-game-engine/utils"
 	"github.com/webbben/2d-game-engine/utils/files"
 )
 
@@ -39,7 +40,7 @@ type SaveFile struct {
 	PlayerCharacterDef defs.CharacterDef
 
 	// player location, general world info where the player exists
-	CurrentMapID    defs.MapID
+	CurrentMapID    id.MapID
 	MapCoords       model.Coords
 	CurrentGameTime clock.GameTimestamp
 
@@ -99,7 +100,7 @@ func SaveGame(
 	questMgr *quest.QuestManager,
 	eventBus *pubsub.EventBus,
 	gameTime clock.GameTime,
-	mapID defs.MapID,
+	mapID id.MapID,
 	mapCoords model.Coords,
 ) (saveFilePath string) {
 	sf := SaveFile{
@@ -110,7 +111,7 @@ func SaveGame(
 	}
 
 	// sanity checks; make sure things exist
-	_ = dataman.GetMapDef(mapID)
+	utils.PanicAssert(dataman.MapDefs.Exists(mapID), "map def not found in datamanager!")
 	_ = dataman.GetCharacterState(id.PlayerStateID)
 
 	// get player def
@@ -138,7 +139,7 @@ func SaveGame(
 	for _, st := range dataman.DialogProfileStates {
 		sf.DialogProfileStates = append(sf.DialogProfileStates, *st)
 	}
-	for _, st := range dataman.MapStates {
+	for _, st := range dataman.MapStates.All() {
 		sf.MapStates = append(sf.MapStates, *st)
 	}
 	for _, st := range dataman.ShopkeeperStates {
@@ -188,7 +189,7 @@ func SaveGame(
 
 type LoadedWorldInfo struct {
 	CurrentTime      clock.GameTime
-	CurrentMapID     defs.MapID
+	CurrentMapID     id.MapID
 	CurrentMapCoords model.Coords
 }
 
@@ -241,7 +242,7 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 		dataman.LoadShopkeeperState(st)
 	}
 	for _, st := range sf.MapStates {
-		dataman.LoadMapState(st)
+		dataman.MapStates.Load(&st)
 	}
 	for _, st := range sf.GuardSystemStates {
 		dataman.GuardSystemStates.Load(&st)

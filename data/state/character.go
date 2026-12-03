@@ -26,10 +26,10 @@ type CharacterState struct {
 
 	// Bed Location
 
-	HomeMapID    defs.MapID // ID of the map that represents this character's home
+	HomeMapID    id.MapID // ID of the map that represents this character's home
 	HomeMapBedID int        // object ID that represents the bed, in the home map
 
-	CurrentMap defs.MapID // the map that the character is currently in. Mainly used for NPCs since they may not be in the same map as the player.
+	CurrentMap id.MapID // the map that the character is currently in. Mainly used for NPCs since they may not be in the same map as the player.
 
 	// overrides: things that are customly set in this character state, rather than relying on the character def
 	OverrideDialogProfileID defs.DialogProfileID

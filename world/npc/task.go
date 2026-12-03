@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/object"
@@ -192,7 +193,7 @@ type Task interface {
 	// counterpart to GetDeclaredStartLocation: dynamic tasks (no declared location) override it to compute their start
 	// map from context, using the anchor (the map the schedule most recently placed the NPC in). Static tasks inherit the
 	// TaskBase default, which returns the declared start location (or the anchor if none is declared).
-	ResolveStartMap(anchor defs.MapID) defs.MapID
+	ResolveStartMap(anchor id.MapID) id.MapID
 
 	GetNextTaskDef() *defs.TaskDef
 
@@ -410,7 +411,7 @@ func NewTaskBase(def defs.TaskDef, name, desc string, owner *NPC) TaskBase {
 	}
 }
 
-func (tb *TaskBase) RouteToMap(mapID defs.MapID, simulation bool) (reachedMap bool) {
+func (tb *TaskBase) RouteToMap(mapID id.MapID, simulation bool) (reachedMap bool) {
 	utils.PanicAssert(mapID != "", "mapID was empty")
 
 	if tb.Owner.CharacterStateRef.CurrentMap == mapID {
@@ -450,7 +451,7 @@ func (tb *TaskBase) RouteToMap(mapID defs.MapID, simulation bool) (reachedMap bo
 	return false
 }
 
-func (tb *TaskBase) RouteToMapSetupActiveState(mapID defs.MapID) (isRouting bool) {
+func (tb *TaskBase) RouteToMapSetupActiveState(mapID id.MapID) (isRouting bool) {
 	if tb.Owner.CharacterStateRef.CurrentMap == mapID {
 		return false
 	}
@@ -561,7 +562,7 @@ func (tb TaskBase) GetDeclaredStartLocation() *defs.TaskStartLocation {
 
 // ResolveStartMap is the TaskBase default: static tasks start wherever they declare (see GetDeclaredStartLocation);
 // tasks with no declared start location fall back to the anchor passed in by the scheduler.
-func (tb TaskBase) ResolveStartMap(anchor defs.MapID) defs.MapID {
+func (tb TaskBase) ResolveStartMap(anchor id.MapID) id.MapID {
 	if loc := tb.GetDeclaredStartLocation(); loc != nil {
 		return loc.MapID
 	}

@@ -119,7 +119,7 @@ func characterStateIsTransient(cs *state.CharacterState) bool {
 }
 
 // removeMapOccupancy drops a character from a map's roster.
-func (w *World) removeMapOccupancy(charID id.CharacterStateID, mapID defs.MapID) {
+func (w *World) removeMapOccupancy(charID id.CharacterStateID, mapID id.MapID) {
 	occupants, ok := w.MapOccupancy[mapID]
 	if !ok {
 		return

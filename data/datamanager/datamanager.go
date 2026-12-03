@@ -19,13 +19,13 @@ type DataManager struct {
 	GuardSystemDefs   Registry[id.GuardSystemID, defs.GuardSystemDef]
 	GuardSystemStates Registry[id.GuardSystemID, *state.GuardSystemState]
 
-	MapDefs             map[defs.MapID]defs.MapDef
-	MapStates           map[defs.MapID]*state.MapState
-	MapGenerators       map[string]defs.MapGenerator
-	ContainerDefs       map[string]defs.ContainerDef
-	ContainerGenerators map[string]defs.ContainerGenerator
-	BookDefs            map[defs.BookID]defs.BookDef
-	Emitters            map[string]defs.EmitterParams
+	MapDefs             Registry[id.MapID, defs.MapDef]
+	MapStates           Registry[id.MapID, *state.MapState]
+	MapGenerators       Registry[string, defs.MapGenerator]
+	ContainerDefs       Registry[string, defs.ContainerDef]
+	ContainerGenerators Registry[string, defs.ContainerGenerator]
+	BookDefs            Registry[id.BookID, defs.BookDef]
+	Emitters            Registry[string, defs.EmitterParams]
 
 	ScenarioDef map[defs.ScenarioID]defs.ScenarioDef
 
@@ -66,13 +66,6 @@ type characterLevelsCache struct {
 func NewDataManager() *DataManager {
 	dataman := DataManager{
 		ItemDefs:             make(map[defs.ItemID]defs.ItemDef),
-		BookDefs:             make(map[defs.BookID]defs.BookDef),
-		MapDefs:              make(map[defs.MapID]defs.MapDef),
-		MapStates:            make(map[defs.MapID]*state.MapState),
-		MapGenerators:        make(map[string]defs.MapGenerator),
-		Emitters:             make(map[string]defs.EmitterParams),
-		ContainerDefs:        make(map[string]defs.ContainerDef),
-		ContainerGenerators:  make(map[string]defs.ContainerGenerator),
 		ScenarioDef:          make(map[defs.ScenarioID]defs.ScenarioDef),
 		ShopkeeperDefs:       make(map[defs.ShopID]*defs.ShopkeeperDef),
 		ShopkeeperStates:     make(map[defs.ShopID]*state.ShopkeeperState),
@@ -96,6 +89,34 @@ func NewDataManager() *DataManager {
 	}
 
 	// TODO: migrate all to using Registry
+	dataman.MapDefs = NewRegistry(
+		"MapDefs",
+		func(v defs.MapDef) id.MapID {
+			return v.ID
+		},
+		func(md defs.MapDef) error {
+			md.Validate()
+			return nil
+		})
+	dataman.MapStates = NewRegistry(
+		"MapStates",
+		func(ms *state.MapState) id.MapID { return ms.ID },
+		func(ms *state.MapState) error { return nil })
+	dataman.MapGenerators = NewRegistry(
+		"MapGenerators",
+		func(mg defs.MapGenerator) string { return mg.ID },
+		func(mg defs.MapGenerator) error {
+			mg.Validate()
+			return nil
+		})
+	dataman.ContainerDefs = NewRegistry(
+		"ContainerDefs",
+		func(cd defs.ContainerDef) string { return cd.ID },
+		func(cd defs.ContainerDef) error { return nil })
+	dataman.ContainerGenerators = NewRegistry(
+		"ContainerGenerators",
+		func(cg defs.ContainerGenerator) string { return cg.ID() },
+		func(cg defs.ContainerGenerator) error { return nil })
 	dataman.GuardSystemDefs = NewRegistry(
 		"GuardSystemDefs",
 		func(v defs.GuardSystemDef) id.GuardSystemID { return v.SystemID },
@@ -110,6 +131,14 @@ func NewDataManager() *DataManager {
 			return nil
 		},
 	)
+	dataman.BookDefs = NewRegistry(
+		"BookDefs",
+		func(bd defs.BookDef) id.BookID { return bd.ID },
+		func(bd defs.BookDef) error { return nil })
+	dataman.Emitters = NewRegistry(
+		"Emitters",
+		func(ep defs.EmitterParams) string { return ep.ID },
+		func(ep defs.EmitterParams) error { return nil })
 
 	return &dataman
 }
@@ -166,21 +195,6 @@ func (dataman *DataManager) MarkCharacterLevelsDirty(charID id.CharacterStateID)
 	entry.dirty = true
 }
 
-func (dataman *DataManager) LoadEmitter(params defs.EmitterParams) {
-	if params.ID == "" {
-		logz.Panic("id was empty")
-	}
-	dataman.Emitters[params.ID] = params
-}
-
-func (dataman *DataManager) GetEmitter(id string) defs.EmitterParams {
-	e, exists := dataman.Emitters[id]
-	if !exists {
-		logz.Panicln("DataManager", "emitter doesn't exist:", id)
-	}
-	return e
-}
-
 func (dataman *DataManager) LoadCultureGroup(cg defs.CultureGroupDef) {
 	dataman.CultureGroupDefs[cg.ID] = cg
 }
@@ -203,92 +217,6 @@ func (dataman *DataManager) LoadCombatSys(combatSys defs.CombatSystemCalc) {
 
 func (dataman *DataManager) LoadStealthSys(stealthSys defs.StealthSystemCalc) {
 	dataman.StealthSystemCalc = stealthSys
-}
-
-func (dataman *DataManager) LoadMapGenerator(gen defs.MapGenerator) {
-	if gen.ID == "" {
-		logz.Panicln("DataManager", "book def ID was empty")
-	}
-
-	if _, exists := dataman.MapGenerators[gen.ID]; exists {
-		logz.Panicln("DataManager", "map generator already exists:", gen.ID)
-	}
-
-	dataman.MapGenerators[gen.ID] = gen
-}
-
-func (dataman *DataManager) GetMapGenerator(genID string) defs.MapGenerator {
-	if genID == "" {
-		logz.Panic("id was empty")
-	}
-
-	def, exists := dataman.MapGenerators[genID]
-	if !exists {
-		logz.Panicln("DataManager", "MapGenerator doesn't exist:", genID)
-	}
-
-	return def
-}
-
-func (dataman *DataManager) LoadBookDef(def defs.BookDef) {
-	if def.ID == "" {
-		logz.Panicln("DataManager", "book def ID was empty")
-	}
-
-	if _, exists := dataman.BookDefs[def.ID]; exists {
-		logz.Panicln("DataManager", "book def already exists:", def.ID)
-	}
-
-	dataman.BookDefs[def.ID] = def
-}
-
-func (dataman *DataManager) GetBookDef(id defs.BookID) defs.BookDef {
-	if id == "" {
-		logz.Panic("id was empty")
-	}
-
-	def, exists := dataman.BookDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "book def doesn't exist:", id)
-	}
-
-	return def
-}
-
-func (dataman *DataManager) LoadContainerGenerator(gen defs.ContainerGenerator) {
-	if gen.ID() == "" {
-		logz.Panic("ID was empty")
-	}
-	if _, exists := dataman.ContainerDefs[gen.ID()]; exists {
-		logz.Panicln("DataManager", "container def already exists:", gen.ID())
-	}
-	dataman.ContainerGenerators[gen.ID()] = gen
-}
-
-func (dataman *DataManager) GetContainerGenerator(id string) defs.ContainerGenerator {
-	gen, exists := dataman.ContainerGenerators[id]
-	if !exists {
-		logz.Panicln("DataManager", "container generator doesn't exist:", id)
-	}
-	return gen
-}
-
-func (dataman *DataManager) LoadContainerDef(def defs.ContainerDef) {
-	if def.ID == "" {
-		logz.Panic("def ID was empty")
-	}
-	if _, exists := dataman.ContainerDefs[def.ID]; exists {
-		logz.Panicln("DataManager", "container def already exists:", def.ID)
-	}
-	dataman.ContainerDefs[def.ID] = def
-}
-
-func (dataman *DataManager) GetContainerDef(id string) defs.ContainerDef {
-	def, exists := dataman.ContainerDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "container def doesn't exist:", id)
-	}
-	return def
 }
 
 func (dataman *DataManager) LoadCharacterGenerator(chargen defs.CharacterGenerator) {
@@ -373,53 +301,6 @@ func (dataman *DataManager) GetScenarioDef(id defs.ScenarioID) defs.ScenarioDef 
 		logz.Panicln("DataManager", "tried to get scenario def, but id doesn't exist:", id)
 	}
 	return def
-}
-
-func (dataman *DataManager) LoadMapDef(def defs.MapDef) {
-	if def.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.MapDefs[def.ID]; exists {
-		logz.Panicln("DataManager", "tried to load map def, but id already exists:", def.ID)
-	}
-	dataman.MapDefs[def.ID] = def
-}
-
-func (dataman *DataManager) GetMapDef(id defs.MapID) defs.MapDef {
-	if id == "" {
-		panic("id was empty")
-	}
-	def, exists := dataman.MapDefs[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get map def, but id doesn't exist:", id)
-	}
-	return def
-}
-
-func (dataman *DataManager) LoadMapState(mapState state.MapState) {
-	if mapState.ID == "" {
-		panic("id was empty")
-	}
-	if _, exists := dataman.MapStates[mapState.ID]; exists {
-		logz.Panicln("DataManager", "tried to load map state, but id already exists:", mapState.ID)
-	}
-	dataman.MapStates[mapState.ID] = &mapState
-}
-
-func (dataman *DataManager) GetMapState(id defs.MapID) *state.MapState {
-	if id == "" {
-		panic("id was empty")
-	}
-	mapState, exists := dataman.MapStates[id]
-	if !exists {
-		logz.Panicln("DataManager", "tried to get map state, but id doesn't exist:", id)
-	}
-	return mapState
-}
-
-func (dataman *DataManager) MapStateExists(id defs.MapID) bool {
-	_, exists := dataman.MapStates[id]
-	return exists
 }
 
 func (dataman *DataManager) LoadScheduleDef(sched defs.ScheduleDef) {

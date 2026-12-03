@@ -190,7 +190,7 @@ func (a UnlockEffect) Apply(ctx defs.WorldEffectContext) {
 }
 
 type TravelToMapEffect struct {
-	MapID        defs.MapID
+	MapID        id.MapID
 	ToSpawnIndex int
 	Hours        int
 }

@@ -182,7 +182,7 @@ func (sv *ScreenViewer) Draw(screen *ebiten.Image) {
 // Param types for some built-in screen hooks
 
 type OpenContainerScreenParams struct {
-	MapID       defs.MapID
+	MapID       id.MapID
 	ContainerID int
 	DisplayName string
 }
