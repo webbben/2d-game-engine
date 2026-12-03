@@ -136,7 +136,7 @@ func (tm *TransitionManager) Update(gameCtx defs.GameContext) {
 					tm.runLoadFunction(gameCtx)
 				} else {
 					logz.Println("TransitionManager", "running load function async")
-					go tm.runLoadFunction(gameCtx)
+					go tm.runLoadFunctionAsync(gameCtx)
 				}
 			} else {
 				tm.LoadingComplete.Store(true)
@@ -179,4 +179,15 @@ func (tm *TransitionManager) Draw(screen *ebiten.Image) {
 	if !tm.CloseTransition.IsDone() {
 		tm.CloseTransition.Draw(screen)
 	}
+}
+
+// runLoadFunctionAsync should be called (spawned in a new go routine) when running a load function async.
+// It handles disabling Vsync so that the new goroutine doesn't get tripped up by internals of ebiten.
+// investigation: https://github.com/webbben/ancientrome/issues/211
+// created issue on ebiten: https://github.com/hajimehoshi/ebiten/issues/4103
+func (tm *TransitionManager) runLoadFunctionAsync(ctx defs.GameContext) {
+	prev := ebiten.IsVsyncEnabled()
+	ebiten.SetVsyncEnabled(false)
+	defer ebiten.SetVsyncEnabled(prev)
+	tm.runLoadFunction(ctx)
 }
