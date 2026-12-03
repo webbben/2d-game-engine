@@ -9,7 +9,7 @@ func (dataman *DataManager) NewItemState(itemID defs.ItemID, quantity int) *stat
 	if quantity <= 0 {
 		panic("quantity <= 0")
 	}
-	itemDef := dataman.GetItemDef(itemID)
+	itemDef := dataman.ItemDefs.Get(itemID)
 	is := state.ItemState{
 		DefID:      itemID,
 		Durability: itemDef.MaxDurability,
@@ -19,7 +19,7 @@ func (dataman *DataManager) NewItemState(itemID defs.ItemID, quantity int) *stat
 }
 
 func (dataman *DataManager) GetInitialStateDef(itemID defs.ItemID, quantity int) defs.ItemInitialStateDef {
-	itemDef := dataman.GetItemDef(itemID)
+	itemDef := dataman.ItemDefs.Get(itemID)
 	return defs.ItemInitialStateDef{
 		DefID:      itemID,
 		Quantity:   quantity,

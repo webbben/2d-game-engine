@@ -46,7 +46,7 @@ func CountMoney(inv state.StandardInventory, dataman *datamanager.DataManager) i
 		if coinItem == nil {
 			continue
 		}
-		itemDef := dataman.GetItemDef(coinItem.DefID)
+		itemDef := dataman.ItemDefs.Get(coinItem.DefID)
 		if itemDef.Type == defs.TypeCurrency {
 			sum += itemDef.Value * coinItem.Quantity
 		}
@@ -57,7 +57,7 @@ func CountMoney(inv state.StandardInventory, dataman *datamanager.DataManager) i
 		if coinItem == nil {
 			continue
 		}
-		itemDef := dataman.GetItemDef(coinItem.DefID)
+		itemDef := dataman.ItemDefs.Get(coinItem.DefID)
 		if itemDef.Type == defs.TypeCurrency {
 			sum += itemDef.Value * coinItem.Quantity
 		}

@@ -32,7 +32,7 @@ func (w *World) AddItem(itemID defs.ItemID, quantity int) {
 	if quantity <= 0 {
 		logz.Panic("item quantity was <= 0")
 	}
-	playerCharState := w.Dataman.GetCharacterState(id.PlayerStateID)
+	playerCharState := w.Dataman.CharacterStates.Get(id.PlayerStateID)
 	itemToAdd := w.Dataman.NewItemState(itemID, quantity)
 	success, remaining := characterstate.AddItemToInventory(playerCharState, *itemToAdd, w.Dataman)
 	addedQuantity := quantity - remaining.Quantity
@@ -111,7 +111,7 @@ func (w *World) BroadcastEvent(e defs.Event) {
 func (w *World) AssignTaskToNPC(id id.CharacterDefID, taskDef defs.TaskDef, requireListener bool) {
 	logz.Println("AssignTaskToNPC", "assigning task to NPC", id, ":", taskDef.TaskID)
 	// confirm this is the ID of a unique characterDef
-	charDef := w.Dataman.GetCharacterDef(id)
+	charDef := w.Dataman.CharacterDefs.Get(id)
 	if !charDef.Unique {
 		logz.Panicln("AssignTaskToNPC", "characterDef of ID given is not unique; can only assign tasks to specific characters if they are unique.")
 	}

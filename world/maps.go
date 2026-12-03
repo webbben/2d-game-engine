@@ -136,7 +136,7 @@ func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
 				}
 				// confirm item exists
 				defID := defs.ItemID(itemID)
-				itemDef := w.Dataman.GetItemDef(defID)
+				itemDef := w.Dataman.ItemDefs.Get(defID)
 				mapState.MapItems = append(mapState.MapItems, state.MapItemState{
 					ID:      obj.ID,
 					Dropped: false,
@@ -158,7 +158,7 @@ func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
 				charGenID, found := properties.GetStringProperty(properties.PropCharacterGeneratorID, objectInfo.AllProps)
 				if found {
 					// generate an random NPC for this bed
-					charGen := w.Dataman.GetCharacterGenerator(charGenID)
+					charGen := w.Dataman.CharacterGenerators.Get(charGenID)
 					charStateID = w.GenerateCharacter(charGen, mapID, mapID, obj.ID)
 				} else {
 					// create the NPC based on its def
@@ -176,7 +176,7 @@ func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
 
 				// if a character was created, register this bed in the character state
 				if charStateID != "" {
-					charState := w.Dataman.GetCharacterState(charStateID)
+					charState := w.Dataman.CharacterStates.Get(charStateID)
 					charState.HomeMapID = mapID
 					charState.HomeMapBedID = obj.ID
 				}
@@ -328,7 +328,7 @@ func (w *World) GenerateMap(mapGeneratorID string, returnMapID id.MapID, returnS
 			} else if bedCount < len(mapGen.InhabitantCharacterGens) {
 				// generate an random NPC for this bed
 				charGenID := mapGen.InhabitantCharacterGens[bedCount]
-				charGen := w.Dataman.GetCharacterGenerator(charGenID)
+				charGen := w.Dataman.CharacterGenerators.Get(charGenID)
 				charStateID = w.GenerateCharacter(charGen, mapState.ID, mapState.ID, obj.ID)
 			}
 

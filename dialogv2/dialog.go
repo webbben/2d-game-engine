@@ -159,8 +159,8 @@ func NewDialogSession(
 
 	// Note: we expect the profile state to already have been made. If we decide to have "ad hoc" dialog profiles, this should change.
 
-	profileDef := dataman.GetDialogProfile(params.ProfileID)
-	profileState := dataman.GetDialogProfileState(params.ProfileID)
+	profileDef := dataman.DialogProfiles.Get(params.ProfileID)
+	profileState := dataman.DialogProfileStates.Get(params.ProfileID)
 
 	ctx := NewDialogContext(params.NPCID, profileState, *profileDef, gameCtx, eventBus, dataman, questman)
 	ds := DialogSession{
@@ -235,7 +235,7 @@ func (ds *DialogSession) dialogSetup(params DialogSessionParams) {
 	b := box.NewBox(params.BoxTilesetSrc, params.BoxOriginID)
 	ds.boxSrc = b
 
-	npcState := ds.dataman.GetCharacterState(id.CharacterStateID(params.NPCID))
+	npcState := ds.dataman.CharacterStates.Get(id.CharacterStateID(params.NPCID))
 	npcName := npcState.DisplayName
 
 	ds.nameTitle = box.NewBoxTitle(params.BoxTilesetSrc, 111, npcName, config.DefaultTitleFont)
@@ -245,10 +245,10 @@ func (ds *DialogSession) dialogSetup(params DialogSessionParams) {
 
 	ds.charInfoBoxImg = b.BuildBoxImage(tileSize*8, textBoxHeight, config.UIScale)
 	ds.npcName = npcName
-	npcDef := ds.dataman.GetCharacterDef(npcState.DefID)
-	cultureDef := ds.dataman.GetCultureDef(npcDef.CultureID)
+	npcDef := ds.dataman.CharacterDefs.Get(npcState.DefID)
+	cultureDef := ds.dataman.CultureDefs.Get(npcDef.CultureID)
 	ds.Ctx.culture = cultureDef
-	playerState := ds.dataman.GetCharacterState(id.PlayerStateID)
+	playerState := ds.dataman.CharacterStates.Get(id.PlayerStateID)
 	currentTime := ds.Ctx.GetCurrentGameTime()
 	// TODO: add some kind of hover window to show the specific opinion modifiers
 	// Also, if anything during dialog can cause a new opinion modifier, we need to recalculate this
@@ -271,8 +271,8 @@ func (ds *DialogSession) refreshOpinion() {
 	if !ds.showCharInfo {
 		return
 	}
-	npcState := ds.dataman.GetCharacterState(id.CharacterStateID(ds.Ctx.NPCID))
-	playerState := ds.dataman.GetCharacterState(id.PlayerStateID)
+	npcState := ds.dataman.CharacterStates.Get(id.CharacterStateID(ds.Ctx.NPCID))
+	playerState := ds.dataman.CharacterStates.Get(id.PlayerStateID)
 	currentTime := ds.Ctx.GetCurrentGameTime()
 	ds.opinionMods, ds.Ctx.opinion = characterstate.CalculateOpinion(npcState, playerState, currentTime, ds.dataman)
 	ds.buildOpinionHoverBox()
@@ -506,7 +506,7 @@ func (ds *DialogSession) GetTopicOptions() []defs.DialogTopic {
 		}
 		seenTopics[topicID] = true
 
-		topic := ds.dataman.GetDialogTopic(topicID)
+		topic := ds.dataman.DialogTopics.Get(topicID)
 		if ConditionsMet(topic.Conditions, ds.Ctx) {
 			topicOptions = append(topicOptions, *topic)
 		}
@@ -522,7 +522,7 @@ func (ds *DialogSession) GetTopicOptions() []defs.DialogTopic {
 		}
 		seenTopics[topicID] = true
 
-		topic := ds.dataman.GetDialogTopic(topicID)
+		topic := ds.dataman.DialogTopics.Get(topicID)
 		// TODO: I wonder if we should find a way to avoid checking conditions everytime.
 		// one idea is to cache the result, and only recalculate whenever any effect happens, since that's probably the only
 		// time conditions could be affected.
@@ -765,7 +765,7 @@ func (ds *DialogSession) SetTopic(topicID defs.TopicID) {
 		ds.End()
 		return
 	}
-	topic := ds.dataman.GetDialogTopic(topicID)
+	topic := ds.dataman.DialogTopics.Get(topicID)
 	ds.currentTopic = topic
 
 	ds.Ctx.RecordTopicSeen(topicID)

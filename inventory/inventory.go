@@ -141,7 +141,7 @@ func (inv *Inventory) SetItemSlots(items []*state.ItemState) {
 			inv.itemSlots[i].Clear()
 		} else {
 			invItem.Validate()
-			itemDef := inv.dataman.GetItemDef(invItem.DefID)
+			itemDef := inv.dataman.ItemDefs.Get(invItem.DefID)
 			inv.itemSlots[i].SetContent(invItem, itemDef)
 		}
 	}
@@ -174,7 +174,7 @@ func (inv *Inventory) AddItems(items []state.ItemState) []state.ItemState {
 		// find an empty slot if one exists
 		for _, itemSlot := range inv.itemSlots {
 			if itemSlot.Item == nil {
-				itemDef := inv.dataman.GetItemDef(newItem.DefID)
+				itemDef := inv.dataman.ItemDefs.Get(newItem.DefID)
 				itemSlot.SetContent(&newItem, itemDef)
 				placed = true
 				break

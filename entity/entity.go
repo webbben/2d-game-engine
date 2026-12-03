@@ -159,7 +159,7 @@ func (e *Entity) calculateArmorProtection() defs.RealProtection {
 		if armorItem == nil {
 			continue
 		}
-		itemDef := e.dataman.GetItemDef(armorItem.DefID)
+		itemDef := e.dataman.ItemDefs.Get(armorItem.DefID)
 		// skip items that don't actually provide protection (e.g. a torch is an aux item, but gives none)
 		if itemDef.Protection <= 0 {
 			continue
@@ -353,16 +353,16 @@ func LoadCharacterStateIntoEntity(charStateID id.CharacterStateID, dataman *data
 		logz.Panic("eventBus nil")
 	}
 
-	charState := dataman.GetCharacterState(charStateID)
+	charState := dataman.CharacterStates.Get(charStateID)
 
 	charState.Validate()
 
 	// load body def from charDef
-	charDef := dataman.GetCharacterDef(charState.DefID)
+	charDef := dataman.CharacterDefs.Get(charState.DefID)
 	skin := body.CreateBody(charDef.BodyDef, dataman)
 
 	// load footstep SFX
-	sfxDef := dataman.GetFootstepSFXDef(charDef.FootstepSFXDefID)
+	sfxDef := dataman.FootstepSFXDefs.Get(charDef.FootstepSFXDefID)
 
 	ent := Entity{
 		dataman:  dataman,
@@ -445,7 +445,7 @@ type NewCharacterStateParams struct {
 //
 // ... Basically, DON'T use this to "load an existing character back into the world". Each character only has this done to them once in their existence.
 func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterStateParams, dataman *datamanager.DataManager) id.CharacterStateID {
-	charDef := dataman.GetCharacterDef(charDefID)
+	charDef := dataman.CharacterDefs.Get(charDefID)
 
 	// find unique ID based on this characterDefID
 	charStateID := dataman.GetNewCharStateID(charDefID)
@@ -564,12 +564,12 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 			dialogProfileID = params.OverrideDialogProfileID
 			charState.OverrideDialogProfileID = params.OverrideDialogProfileID
 		}
-		if !dataman.DialogProfileStateExists(dialogProfileID) {
+		if !dataman.DialogProfileStates.Exists(dialogProfileID) {
 			dialogProfileState := state.DialogProfileState{
 				ProfileID: dialogProfileID,
 				Memory:    make(map[string]bool),
 			}
-			dataman.LoadDialogProfileState(&dialogProfileState)
+			dataman.DialogProfileStates.Load(&dialogProfileState)
 		}
 	}
 
@@ -579,7 +579,7 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 
 	charState.Validate()
 
-	dataman.LoadCharacterState(charState)
+	dataman.CharacterStates.Load(charState)
 
 	return charStateID
 }
@@ -615,7 +615,7 @@ func (e *Entity) SyncBodyToState() {
 		if actualBodywearID == "" {
 			e.Body.RemoveBodywear()
 		} else {
-			itemDef = e.dataman.GetItemDef(actualBodywearID)
+			itemDef = e.dataman.ItemDefs.Get(actualBodywearID)
 			e.Body.EquipBodyItem(itemDef)
 		}
 		e.equipedBodywear = itemDef
@@ -626,7 +626,7 @@ func (e *Entity) SyncBodyToState() {
 		if actualHeadwearID == "" {
 			e.Body.RemoveHeadwear()
 		} else {
-			itemDef = e.dataman.GetItemDef(actualHeadwearID)
+			itemDef = e.dataman.ItemDefs.Get(actualHeadwearID)
 			e.Body.EquipHeadItem(itemDef)
 		}
 		e.equipedHeadwear = itemDef
@@ -637,7 +637,7 @@ func (e *Entity) SyncBodyToState() {
 		if actualFootwearID == "" {
 			e.Body.RemoveFootwear()
 		} else {
-			itemDef = e.dataman.GetItemDef(actualFootwearID)
+			itemDef = e.dataman.ItemDefs.Get(actualFootwearID)
 			e.Body.EquipFootItem(itemDef)
 		}
 		e.equipedFootwear = itemDef
@@ -649,7 +649,7 @@ func (e *Entity) SyncBodyToState() {
 			e.Body.RemoveAuxiliary()
 			e.Light = nil
 		} else {
-			itemDef = e.dataman.GetItemDef(actualAuxID)
+			itemDef = e.dataman.ItemDefs.Get(actualAuxID)
 			e.Body.EquipAuxItem(itemDef)
 			if itemDef.EmitsLight != nil {
 				l := lights.NewLight(0, 0, *itemDef.EmitsLight)
@@ -671,7 +671,7 @@ func (e *Entity) SyncBodyToState() {
 		if actualWeaponID == "" {
 			e.Body.RemoveWeapon()
 		} else {
-			itemDef = e.dataman.GetItemDef(actualWeaponID)
+			itemDef = e.dataman.ItemDefs.Get(actualWeaponID)
 			e.Body.EquipWeaponItem(itemDef)
 		}
 		e.equipedWeapon = itemDef
@@ -697,7 +697,7 @@ func (e Entity) validateEquipment() {
 				logz.Println(string(e.ID()), "equipment is not nil, but body part is set to none")
 				logz.Panicln("Entity", "equipment is not nil, but body part is set to none")
 			}
-			itemDef := e.dataman.GetItemDef(equipedItem.DefID)
+			itemDef := e.dataman.ItemDefs.Get(equipedItem.DefID)
 			equiped := itemDef.BodyPartDef
 			if equiped == nil {
 				logz.Println(string(e.ID()), "equipment body part def was found to be nil")

@@ -112,15 +112,15 @@ func SaveGame(
 
 	// sanity checks; make sure things exist
 	utils.PanicAssert(dataman.MapDefs.Exists(mapID), "map def not found in datamanager!")
-	_ = dataman.GetCharacterState(id.PlayerStateID)
+	_ = dataman.CharacterStates.Get(id.PlayerStateID)
 
 	// get player def
-	playerDef := dataman.GetCharacterDef(id.PlayerDefID)
+	playerDef := dataman.CharacterDefs.Get(id.PlayerDefID)
 	sf.PlayerCharacterDef = playerDef
 
 	// if the player is using a custom class, save that off too.
 	if playerDef.IsCustomClassDef {
-		playerClass := dataman.GetClassDef(playerDef.ClassDefID)
+		playerClass := dataman.ClassDefs.Get(playerDef.ClassDefID)
 		sf.PlayerCustomClass = playerClass
 	}
 
@@ -224,22 +224,22 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 
 	// load data and quest managers
 	// player defs
-	dataman.LoadCharacterDef(sf.PlayerCharacterDef)
+	dataman.CharacterDefs.Load(sf.PlayerCharacterDef)
 
 	if sf.PlayerCharacterDef.IsCustomClassDef {
 		// player uses a custom class def; load it into dataman from the save file
-		dataman.LoadClassDef(sf.PlayerCustomClass)
+		dataman.ClassDefs.Load(sf.PlayerCustomClass)
 	}
 
 	// states
 	for _, st := range sf.CharacterStates {
-		dataman.LoadCharacterState(&st)
+		dataman.CharacterStates.Load(&st)
 	}
 	for _, st := range sf.DialogProfileStates {
-		dataman.LoadDialogProfileState(&st)
+		dataman.DialogProfileStates.Load(&st)
 	}
 	for _, st := range sf.ShopkeeperStates {
-		dataman.LoadShopkeeperState(st)
+		dataman.ShopkeeperStates.Load(&st)
 	}
 	for _, st := range sf.MapStates {
 		dataman.MapStates.Load(&st)

@@ -53,7 +53,7 @@ func GetNetDrives(traits []defs.TraitID, dataman *datamanager.DataManager) map[d
 	drives := make(map[defs.DriveID]int)
 
 	for _, traitID := range traits {
-		trait := dataman.GetTraitDef(traitID)
+		trait := dataman.TraitDefs.Get(traitID)
 		for id, change := range trait.Drives {
 			if _, exists := drives[id]; !exists {
 				drives[id] = 0
@@ -86,7 +86,7 @@ func SpendMoney(inv *state.StandardInventory, value int, dataman *datamanager.Da
 		if coin == nil {
 			continue
 		}
-		itemDef := dataman.GetItemDef(coin.DefID)
+		itemDef := dataman.ItemDefs.Get(coin.DefID)
 		if itemDef.Type == defs.TypeCurrency {
 			val := itemDef.Value
 			_, exists := wallet[val]
@@ -265,7 +265,7 @@ func EquipItem(cs *state.CharacterState, i *state.ItemState, dataman *datamanage
 	}
 	i.Validate()
 
-	itemDef := dataman.GetItemDef(i.DefID)
+	itemDef := dataman.ItemDefs.Get(i.DefID)
 
 	if !itemDef.IsEquipable() {
 		logz.Println(cs.DisplayName, i.DefID)
@@ -368,7 +368,7 @@ func GetLockIDs(charState state.CharacterState, dataman *datamanager.DataManager
 			continue
 		}
 
-		itemDef := dataman.GetItemDef(is.DefID)
+		itemDef := dataman.ItemDefs.Get(is.DefID)
 
 		if itemDef.Type == defs.TypeKey {
 			for _, id := range itemDef.LockIDs {
@@ -385,7 +385,7 @@ func GetLockIDs(charState state.CharacterState, dataman *datamanager.DataManager
 }
 
 func AddKnowledge(topicID defs.TopicID, dataman *datamanager.DataManager, eventBus *pubsub.EventBus) {
-	playerState := dataman.GetCharacterState(id.PlayerStateID)
+	playerState := dataman.CharacterStates.Get(id.PlayerStateID)
 	if _, exists := playerState.Knowledge[topicID]; exists {
 		// knowledge already exists, so do nothing
 		logz.Println("AddKnowledge", "topic already known:", topicID)
@@ -396,7 +396,7 @@ func AddKnowledge(topicID defs.TopicID, dataman *datamanager.DataManager, eventB
 
 	playerState.Knowledge[topicID] = true
 
-	topicDef := dataman.GetDialogTopic(topicID)
+	topicDef := dataman.DialogTopics.Get(topicID)
 
 	eventBus.Publish(defs.Event{
 		Type: pubsub.EventNewKnowledgeTopic,
@@ -411,7 +411,7 @@ func ActivateItem(itemState *state.ItemState, dataman *datamanager.DataManager, 
 	if itemState == nil {
 		logz.Panic("itemState was nil")
 	}
-	itemDef := dataman.GetItemDef(itemState.DefID)
+	itemDef := dataman.ItemDefs.Get(itemState.DefID)
 
 	switch itemDef.Type {
 	case defs.TypeBook:
@@ -464,7 +464,7 @@ func CalculateOpinion(opinionHolder, subject *state.CharacterState, currentTime 
 	// next, check traits for opinion mods
 	// trait opinion mods are based on what the subject has; so we look at the subject's traits, not our own
 	for _, traitID := range subject.Traits {
-		traitDef := dataman.GetTraitDef(traitID)
+		traitDef := dataman.TraitDefs.Get(traitID)
 
 		if traitDef.SameTraitOpinionModifier.Mod != 0 {
 			if slices.Contains(opinionHolder.Traits, traitID) {
@@ -485,10 +485,10 @@ func CalculateOpinion(opinionHolder, subject *state.CharacterState, currentTime 
 	}
 
 	// check for culture opinion mods
-	holderCharDef := dataman.GetCharacterDef(opinionHolder.DefID)
-	cultureDef := dataman.GetCultureDef(holderCharDef.CultureID)
-	subjectCharDef := dataman.GetCharacterDef(subject.DefID)
-	subjectCultureDef := dataman.GetCultureDef(subjectCharDef.CultureID)
+	holderCharDef := dataman.CharacterDefs.Get(opinionHolder.DefID)
+	cultureDef := dataman.CultureDefs.Get(holderCharDef.CultureID)
+	subjectCharDef := dataman.CharacterDefs.Get(subject.DefID)
+	subjectCultureDef := dataman.CultureDefs.Get(subjectCharDef.CultureID)
 
 	if cultureDef.ID == subjectCultureDef.ID {
 		// TODO: should this go somewhere in the culture def or config? probably shouldn't be hardcoded here
@@ -500,9 +500,9 @@ func CalculateOpinion(opinionHolder, subject *state.CharacterState, currentTime 
 	} else {
 		// check culture group opinions first
 		if cultureDef.GroupID != "" {
-			cultureGroup := dataman.GetCultureGroup(cultureDef.GroupID)
+			cultureGroup := dataman.CultureGroupDefs.Get(cultureDef.GroupID)
 			if subjectCultureDef.GroupID != "" {
-				subjectGroup := dataman.GetCultureGroup(subjectCultureDef.GroupID)
+				subjectGroup := dataman.CultureGroupDefs.Get(subjectCultureDef.GroupID)
 				if mod, exists := cultureGroup.OtherGroupOpinions[subjectGroup.ID]; exists {
 					mods = append(mods, mod)
 					opinion += mod.Mod
@@ -520,7 +520,7 @@ func CalculateOpinion(opinionHolder, subject *state.CharacterState, currentTime 
 }
 
 func AddOpinionModifier(holder, subject id.CharacterStateID, mod defs.OpinionModifier, dataman *datamanager.DataManager) {
-	holderState := dataman.GetCharacterState(holder)
+	holderState := dataman.CharacterStates.Get(holder)
 	if holderState.OpinionMods == nil {
 		holderState.OpinionMods = make(map[id.CharacterStateID][]defs.OpinionModifier)
 	}
@@ -563,14 +563,14 @@ func GetSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanage
 // WARNING: This should not be called on a hot path; You should generally call GetSkillsAndAttributes instead, which incorporates caching.
 func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanager.DataManager) (skills map[defs.SkillID]int, attrs map[defs.AttributeID]int) {
 	// get base skill levels
-	characterState := dataman.GetCharacterState(charStateID)
+	characterState := dataman.CharacterStates.Get(charStateID)
 
 	skillLevels := maps.Clone(characterState.BaseSkills)
 	attrLevels := maps.Clone(characterState.BaseAttributes)
 
 	// factor in trait modifiers
 	for _, traitID := range characterState.Traits {
-		traitDef := dataman.GetTraitDef(traitID)
+		traitDef := dataman.TraitDefs.Get(traitID)
 		for attrID, mod := range traitDef.AttributeChanges {
 			attrLevels[attrID] += mod
 		}
@@ -580,12 +580,12 @@ func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *data
 	}
 
 	// factor in culture modifiers
-	charDef := dataman.GetCharacterDef(characterState.DefID)
+	charDef := dataman.CharacterDefs.Get(characterState.DefID)
 	if charDef.CultureID != "" {
-		cultureDef := dataman.GetCultureDef(charDef.CultureID)
+		cultureDef := dataman.CultureDefs.Get(charDef.CultureID)
 		var cultureGroup defs.CultureGroupDef
 		if cultureDef.GroupID != "" {
-			cultureGroup = dataman.GetCultureGroup(cultureDef.GroupID)
+			cultureGroup = dataman.CultureGroupDefs.Get(cultureDef.GroupID)
 		}
 		skillMods, attrMods := GetCultureMods(cultureDef, cultureGroup)
 		for attrID, mod := range attrMods {
@@ -621,7 +621,7 @@ func AddSkillXP(charStateID id.CharacterStateID, skillID defs.SkillID, xp int, d
 		logz.Panic("level sys was nil or incorrectly configured")
 	}
 
-	charState := dataman.GetCharacterState(charStateID)
+	charState := dataman.CharacterStates.Get(charStateID)
 	if charState.PendingLevelUp {
 		logz.Println("AddSkillXP", "Character is already pending level up; XP gain ignored.", charState.ID)
 		return
@@ -663,8 +663,8 @@ func AddSkillXP(charStateID id.CharacterStateID, skillID defs.SkillID, xp int, d
 
 	// weighted progress towards a character level up
 	weight := lvlSys.MiscWeight
-	charDef := dataman.GetCharacterDef(charState.DefID)
-	classDef := dataman.GetClassDef(charDef.ClassDefID)
+	charDef := dataman.CharacterDefs.Get(charState.DefID)
+	classDef := dataman.ClassDefs.Get(charDef.ClassDefID)
 	switch classDef.SkillCategories[skillID] {
 	case skills.SkillCategoryMajor:
 		weight = lvlSys.MajorWeight
@@ -720,9 +720,9 @@ func NeverFlees(charStateID id.CharacterStateID, dataman *datamanager.DataManage
 		panic("dataman was nil")
 	}
 
-	charState := dataman.GetCharacterState(charStateID)
-	charDef := dataman.GetCharacterDef(charState.DefID)
-	classDef := dataman.GetClassDef(charDef.ClassDefID)
+	charState := dataman.CharacterStates.Get(charStateID)
+	charDef := dataman.CharacterDefs.Get(charState.DefID)
+	classDef := dataman.ClassDefs.Get(charDef.ClassDefID)
 
 	return charDef.NeverFlee || classDef.NeverFlee
 }
@@ -746,6 +746,6 @@ func IsDeadOrDying(charStateID id.CharacterStateID, dataman *datamanager.DataMan
 		panic("dataman was nil")
 	}
 
-	charState := dataman.GetCharacterState(charStateID)
+	charState := dataman.CharacterStates.Get(charStateID)
 	return charState.Dead || charState.Health <= 0
 }

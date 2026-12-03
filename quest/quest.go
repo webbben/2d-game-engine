@@ -178,6 +178,14 @@ func (qm *QuestManager) SetQuestStage(questID defs.QuestID, nextStage defs.Quest
 	case TerminalStatusFail:
 		qm.FailQuest(questID)
 	}
+
+	qm.eventBus.Publish(defs.Event{
+		Type: pubsub.EventQuestStageEntered,
+		Data: map[string]any{
+			"questID": questID,
+			"stageID": nextStage,
+		},
+	})
 }
 
 // GetActiveQuestStage gets the stage of an active quest.

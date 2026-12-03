@@ -152,7 +152,7 @@ func (e *Entity) StartMeleeAttack(target *Entity) StartAttackResult {
 	// Remembered before anything can fail, so the waitingToAttack retry below can re-supply it.
 	e.intendedAttackTarget = target
 
-	charDef := e.dataman.GetCharacterDef(e.characterStateRef.DefID)
+	charDef := e.dataman.CharacterDefs.Get(e.characterStateRef.DefID)
 
 	if !e.IsWeaponEquiped() && !charDef.CanFightUnarmed {
 		logz.PanicCtx("Combat", "tried to swing weapon, but no weapon is equiped", e.DisplayName(), "canFightUnarmed:", charDef.CanFightUnarmed)
@@ -230,7 +230,7 @@ func (e *Entity) FinishMeleeAttack() {
 		return
 	}
 
-	charDef := e.dataman.GetCharacterDef(e.characterStateRef.DefID)
+	charDef := e.dataman.CharacterDefs.Get(e.characterStateRef.DefID)
 	isUnarmedAttack := !e.IsWeaponEquiped() && charDef.CanFightUnarmed
 
 	// power attacks: the longer the attack was charged (held in the wind-up pose after the start
@@ -279,7 +279,7 @@ func (e *Entity) FinishMeleeAttack() {
 	e.queuedAttack.Damage = dmg
 
 	if e.characterStateRef.EquipedWeapon != nil {
-		weaponDef := e.dataman.GetItemDef(e.characterStateRef.EquipedWeapon.DefID)
+		weaponDef := e.dataman.ItemDefs.Get(e.characterStateRef.EquipedWeapon.DefID)
 		if weaponDef.SwingSFX != "" {
 			volFactor := e.distanceVolumeFactor(1, config.TileSize*10)
 			e.footstepSFX.AudioMgr.PlaySound(weaponDef.SwingSFX, volFactor, audio.PlaySoundParams{})
@@ -418,7 +418,7 @@ func (e *Entity) ReceiveAttack(attack AttackInfo) {
 		if armorItem == nil {
 			continue
 		}
-		itemDef := e.dataman.GetItemDef(armorItem.DefID)
+		itemDef := e.dataman.ItemDefs.Get(armorItem.DefID)
 		if itemDef.Protection <= 0 {
 			// only do armor items
 			continue
@@ -561,7 +561,7 @@ func (e Entity) AttackQueued() bool {
 func (e *Entity) playHitSFX(equipedItem *state.ItemState) {
 	volFactor := e.distanceVolumeFactor(0.5, config.TileSize*10)
 	if equipedItem != nil {
-		itemDef := e.dataman.GetItemDef(equipedItem.DefID)
+		itemDef := e.dataman.ItemDefs.Get(equipedItem.DefID)
 		if itemDef.HitSFX != "" {
 			e.footstepSFX.AudioMgr.PlaySound(itemDef.HitSFX, volFactor, audio.PlaySoundParams{})
 			return
@@ -574,7 +574,7 @@ func (e *Entity) playHitSFX(equipedItem *state.ItemState) {
 
 func (e *Entity) HandleWeaponHit(target *Entity) {
 	if e.characterStateRef.EquipedWeapon == nil {
-		charDef := e.dataman.GetCharacterDef(e.characterStateRef.DefID)
+		charDef := e.dataman.CharacterDefs.Get(e.characterStateRef.DefID)
 		if charDef.CanFightUnarmed {
 			return
 		}

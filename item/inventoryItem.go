@@ -43,7 +43,7 @@ func (ic ItemIcon) Draw(screen *ebiten.Image, x, y float64, quantity int) {
 func RemoveItemFromStandardInventory(inv *state.StandardInventory, itemToRemove state.ItemState, dataman *datamanager.DataManager) (bool, state.ItemState) {
 	itemToRemove.Validate()
 
-	itemDef := dataman.GetItemDef(itemToRemove.DefID)
+	itemDef := dataman.ItemDefs.Get(itemToRemove.DefID)
 
 	if (itemDef.Type == defs.TypeCurrency) && len(inv.CoinPurse) > 0 {
 		// first try the coin purse
@@ -75,7 +75,7 @@ func RemoveItemFromStandardInventory(inv *state.StandardInventory, itemToRemove 
 func AddItemToStandardInventory(inv *state.StandardInventory, invItem state.ItemState, dataman *datamanager.DataManager) (bool, state.ItemState) {
 	invItem.Validate()
 
-	itemDef := dataman.GetItemDef(invItem.DefID)
+	itemDef := dataman.ItemDefs.Get(invItem.DefID)
 
 	// if currency, first try to place it in the coin purse
 	if len(inv.CoinPurse) > 0 {
@@ -117,7 +117,7 @@ func RemoveItemFromInventory(itemToRemove state.ItemState, removeFrom []*state.I
 // AddItemToInventory attempts to add the given inventory item to an inventory.
 // Returns true if successfully in placing the item; otherwise, returns the inventory item back (however much failed to be added)
 func AddItemToInventory(invItem state.ItemState, addTo []*state.ItemState, dataman *datamanager.DataManager) (bool, state.ItemState) {
-	itemDef := dataman.GetItemDef(invItem.DefID)
+	itemDef := dataman.ItemDefs.Get(invItem.DefID)
 
 	// if item is groupable, try to find a matching item already in the inventory
 	if itemDef.Groupable {

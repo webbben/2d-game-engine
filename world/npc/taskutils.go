@@ -92,7 +92,7 @@ func (n *NPC) initialPlayerSightingSpeechBubble() {
 		return
 	}
 
-	dialogProfile := n.dataman.GetDialogProfile(n.dialogProfileID)
+	dialogProfile := n.dataman.DialogProfiles.Get(n.dialogProfileID)
 	for _, reac := range dialogProfile.PlayerNoticeReactions {
 		msg := reac.Reaction(defs.Event{}, n.speechBubbleCtx)
 		if msg != "" {
@@ -114,7 +114,7 @@ func (n *NPC) initialPlayerSightingSpeechBubble() {
 // the celebration task rather than fired by anything, so there's no event to inspect. Reactions used
 // here must not read it.
 func (n *NPC) showCelebrationSpeechBubble() {
-	dialogProfile := n.dataman.GetDialogProfile(n.dialogProfileID)
+	dialogProfile := n.dataman.DialogProfiles.Get(n.dialogProfileID)
 	for _, reaction := range dialogProfile.CelebrationSpeechBubbles {
 		msg := reaction.Reaction(defs.Event{}, n.speechBubbleCtx)
 		if msg == "" {
@@ -136,7 +136,7 @@ func (n *NPC) showCelebrationSpeechBubble() {
 // The empty event is deliberate and shared with the other two: this is asked for by the surrender task
 // rather than fired by anything. Reactions used here must not read it.
 func (n *NPC) showSurrenderSpeechBubble() {
-	dialogProfile := n.dataman.GetDialogProfile(n.dialogProfileID)
+	dialogProfile := n.dataman.DialogProfiles.Get(n.dialogProfileID)
 	for _, reaction := range dialogProfile.SurrenderSpeechBubbles {
 		msg := reaction.Reaction(defs.Event{}, n.speechBubbleCtx)
 		if msg == "" {

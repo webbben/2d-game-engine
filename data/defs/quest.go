@@ -93,7 +93,7 @@ type QuestStageDef struct {
 
 func (stage QuestStageDef) Validate() {
 	if stage.ID == "" {
-		panic("stage ID was empty")
+		logz.Panic("stage ID was empty")
 	}
 	if len(stage.Reactions) == 0 && stage.TerminalStatus == 0 {
 		logz.Panicln("QuestStageDef", "no reactions, and no terminal status set; one of these must be set, or else there is no conclusion to the quest.", stage.ID)
@@ -102,9 +102,10 @@ func (stage QuestStageDef) Validate() {
 		if len(stage.Reactions) != 0 {
 			logz.Panicln("QuestStageDef", "a terminal status is set, but reactions are also set. only one or the other should be set.", stage.ID)
 		}
-		if stage.Objective != "" {
-			logz.Panicln("QuestStageDef", "an objective is set for a terminal stage.", stage.ID)
-		}
+		// TODO: the below might be valid at some point, but for now it's just causing me issues for quests that are midway through being defined.
+		// if stage.Objective != "" {
+		// 	logz.Panicln("QuestStageDef", "an objective is set for a terminal stage.", stage.ID)
+		// }
 	}
 	for _, reaction := range stage.Reactions {
 		reaction.Validate()

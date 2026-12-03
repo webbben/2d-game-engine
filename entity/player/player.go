@@ -35,7 +35,7 @@ type Player struct {
 }
 
 func (p Player) GetPlayerInfo() defs.PlayerInfo {
-	charDef := p.dataman.GetCharacterDef(id.PlayerDefID)
+	charDef := p.dataman.CharacterDefs.Get(id.PlayerDefID)
 	return defs.PlayerInfo{
 		PlayerName:    p.CharacterStateRef.DisplayName,
 		PlayerCulture: charDef.CultureID,
@@ -65,7 +65,7 @@ func NewPlayer(dataman *datamanager.DataManager, eventBus *pubsub.EventBus, ent 
 		panic("player must have entity")
 	}
 
-	charState := dataman.GetCharacterState(id.PlayerStateID)
+	charState := dataman.CharacterStates.Get(id.PlayerStateID)
 
 	return Player{
 		CharacterStateRef: charState,

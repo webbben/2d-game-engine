@@ -45,7 +45,7 @@ func (o *Object) loadItemObject(allProps []properties.Property) {
 	if !found {
 		logz.Panic("item didn't have item_id")
 	}
-	itemDef := o.dataman.GetItemDef(defs.ItemID(itemID))
+	itemDef := o.dataman.ItemDefs.Get(defs.ItemID(itemID))
 	o.DisplayName = itemDef.Name
 	o.Item.ItemID = itemDef.ID
 
@@ -65,7 +65,7 @@ func NewDroppedItem(
 ) *Object {
 	utils.PanicAssert(st.Dropped, "item state was not dropped")
 
-	itemDef := dataman.GetItemDef(st.ItemState.DefID)
+	itemDef := dataman.ItemDefs.Get(st.ItemState.DefID)
 	img := tiled.GetTileImage(itemDef.TileImgTilesetSrc, itemDef.TileImgIndex, true)
 
 	o := newObjectScaffolding(

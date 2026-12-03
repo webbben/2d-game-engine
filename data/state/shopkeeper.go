@@ -20,7 +20,7 @@ func (sk *ShopkeeperState) SetShopInventory(newItems []*ItemState) {
 	}
 }
 
-func NewShopKeeperState(def defs.ShopkeeperDef) ShopkeeperState {
+func NewShopKeeperState(def defs.ShopkeeperDef) *ShopkeeperState {
 	def.Validate()
 
 	sk := ShopkeeperState{
@@ -37,5 +37,5 @@ func NewShopKeeperState(def defs.ShopkeeperDef) ShopkeeperState {
 		sk.ShopInventory = append(sk.ShopInventory, &itemState)
 	}
 
-	return sk
+	return &sk
 }

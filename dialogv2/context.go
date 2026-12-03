@@ -87,7 +87,7 @@ func NewDialogContext(npcID string, profile *state.DialogProfileState, profDef d
 	}
 
 	// find intersection of knowledge topics that both the player and NPC know about
-	playerCharState := dataman.GetCharacterState(id.PlayerStateID)
+	playerCharState := dataman.CharacterStates.Get(id.PlayerStateID)
 	for _, topicID := range profDef.KnowledgeTopics {
 		if playerCharState.Knowledge[topicID] {
 			ds.knowledgeTopics[topicID] = true
@@ -106,7 +106,7 @@ func NewDialogContext(npcID string, profile *state.DialogProfileState, profDef d
 
 func (ctx *DialogContext) RecordTopicRetired(topicID defs.TopicID) {
 	utils.PanicAssert(topicID != "", "topic ID empty")
-	charState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	charState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 	charState.RetiredDialogTopics[topicID] = true
 	ctx.retiredTopics[topicID] = true
 }
@@ -182,11 +182,11 @@ func (ctx *DialogContext) GetNPCID() string {
 }
 
 func (ctx DialogContext) GetCharacterDef(id id.CharacterDefID) defs.CharacterDef {
-	return ctx.dataman.GetCharacterDef(id)
+	return ctx.dataman.CharacterDefs.Get(id)
 }
 
 func (ctx DialogContext) GetPlayerGold() int {
-	playerState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	playerState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 	return item.CountMoney(playerState.StandardInventory, ctx.dataman)
 }
 
@@ -235,7 +235,7 @@ func (ctx DialogContext) HasMemory(key string) bool {
 }
 
 func (ctx DialogContext) GetCharacterSocialRank(id id.CharacterStateID) defs.SocialRank {
-	charState := ctx.dataman.GetCharacterState(id)
+	charState := ctx.dataman.CharacterStates.Get(id)
 	return charState.SocialRank
 }
 
@@ -258,7 +258,7 @@ func (ctx DialogContext) AcceptNPCSurrender(charStateID id.CharacterStateID) {
 }
 
 func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.RoleID) bool {
-	charState := ctx.dataman.GetCharacterState(id)
+	charState := ctx.dataman.CharacterStates.Get(id)
 	return charState.Roles[roleID]
 }
 
@@ -267,12 +267,12 @@ func (ctx DialogContext) GetQuestStage(qid defs.QuestID) (defs.QuestStageDef, de
 }
 
 func (ctx DialogContext) IsItemEquipped(itemID defs.ItemID) bool {
-	playerCharState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	playerCharState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 	return characterstate.IsItemEquipped(itemID, *playerCharState)
 }
 
 func (ctx DialogContext) PlayerHasKnowledge(topicID defs.TopicID) bool {
-	playerCharState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	playerCharState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 	return playerCharState.Knowledge[topicID]
 }
 
@@ -327,7 +327,7 @@ func (ctx DialogContext) TravelToMap(mapID id.MapID, spawnIndex int, hours int) 
 }
 
 func (ctx DialogContext) PlayerHasItem(itemID defs.ItemID) bool {
-	playerState := ctx.dataman.GetCharacterState(id.PlayerStateID)
+	playerState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 
 	for _, itemState := range playerState.InventoryItems {
 		if itemState != nil {
@@ -357,9 +357,9 @@ func (ctx DialogContext) SetMapLock(mapID id.MapID, lockID string, lockLevel int
 }
 
 func (ctx DialogContext) GetNPCClassDef() defs.ClassDef {
-	charState := ctx.dataman.GetCharacterState(id.CharacterStateID(ctx.NPCID))
-	characterDef := ctx.dataman.GetCharacterDef(charState.DefID)
-	classDef := ctx.dataman.GetClassDef(characterDef.ClassDefID)
+	charState := ctx.dataman.CharacterStates.Get(id.CharacterStateID(ctx.NPCID))
+	characterDef := ctx.dataman.CharacterDefs.Get(charState.DefID)
+	classDef := ctx.dataman.ClassDefs.Get(characterDef.ClassDefID)
 	return classDef
 }
 

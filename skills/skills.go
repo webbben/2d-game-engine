@@ -247,7 +247,7 @@ func generateAttributesFromSkills(
 
 		skillGrowth := max(skillLevel-baseLevel, 0)
 
-		skillDef := dataman.GetSkillDef(skillID)
+		skillDef := dataman.SkillDefs.Get(skillID)
 		govAttr := skillDef.GoverningAttributes
 
 		if len(govAttr) == 0 {

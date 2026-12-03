@@ -29,7 +29,8 @@ const (
 
 	// Quests
 
-	EventQuestStarted defs.EventType = "quest_started" // a quest is started by the player
+	EventQuestStarted      defs.EventType = "quest_started"       // a quest is started by the player
+	EventQuestStageEntered defs.EventType = "quest_stage_entered" // data: "questID" (string), "stageID" (string)
 
 	// Dialog & Topics
 

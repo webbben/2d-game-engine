@@ -1144,7 +1144,7 @@ func (mi *ActiveMap) HandleObjectUpdate(result object.ObjectUpdateResult, obj *o
 			// picked up an item that doesn't exist?
 			logz.PanicCtx("HandleObjectUpdate", "somehow an item was picked up that doesn't have an item state.", result.PickedUpItemObjID, mi.MapID)
 		}
-		playerCharState := mi.dataman.GetCharacterState(id.PlayerStateID)
+		playerCharState := mi.dataman.CharacterStates.Get(id.PlayerStateID)
 		success, remaining := characterstate.AddItemToInventory(playerCharState, itemState.ItemState, mi.dataman)
 		if !success {
 			// inventory is full; leave the item on the ground.

@@ -436,8 +436,8 @@ func NewNPC(params NPCParams, dataman *datamanager.DataManager, audioMgr *audio.
 
 	ent := entity.LoadCharacterStateIntoEntity(params.CharStateID, dataman, audioMgr, eventBus)
 
-	charState := dataman.GetCharacterState(params.CharStateID)
-	charDef := dataman.GetCharacterDef(charState.DefID)
+	charState := dataman.CharacterStates.Get(params.CharStateID)
+	charDef := dataman.CharacterDefs.Get(charState.DefID)
 
 	// get dialog profile and schedule
 
@@ -445,7 +445,7 @@ func NewNPC(params NPCParams, dataman *datamanager.DataManager, audioMgr *audio.
 	if charState.OverrideScheduleID != "" {
 		scheduleID = charState.OverrideScheduleID
 	}
-	scheduleDef := dataman.GetScheduleDef(scheduleID)
+	scheduleDef := dataman.NPCSchedules.Get(scheduleID)
 
 	dialogProfileID := charDef.DialogProfileID
 	if charState.OverrideDialogProfileID != "" {
@@ -672,7 +672,7 @@ func (n *NPC) SetupSpeechBubbleReactions(speechBubbleCtx defs.SpeechBubbleContex
 
 	n.speechBubbleCtx = speechBubbleCtx
 
-	dialogProfileDef := n.dataman.GetDialogProfile(n.dialogProfileID)
+	dialogProfileDef := n.dataman.DialogProfiles.Get(n.dialogProfileID)
 
 	i := 0
 	for _, speechBubbleReaction := range dialogProfileDef.SpeechBubbles {
@@ -694,7 +694,7 @@ func (n NPC) defaultSpeechBubbleParams() entity.SpeechBubbleParams {
 }
 
 func (n *NPC) OnSpeechBubbleEvent(e defs.Event) {
-	dialogProfileDef := n.dataman.GetDialogProfile(n.dialogProfileID)
+	dialogProfileDef := n.dataman.DialogProfiles.Get(n.dialogProfileID)
 	for _, speechBubbleReaction := range dialogProfileDef.SpeechBubbles {
 		if slices.Contains(speechBubbleReaction.SubscribeEvents, e.Type) {
 			reactionString := speechBubbleReaction.Reaction.Reaction(e, n.speechBubbleCtx)
@@ -817,7 +817,7 @@ func (n *NPC) ensureWeaponEquipped() bool {
 	}
 
 	// check if this character fights unarmed
-	charDef := n.dataman.GetCharacterDef(cs.DefID)
+	charDef := n.dataman.CharacterDefs.Get(cs.DefID)
 	if charDef.CanFightUnarmed {
 		return true
 	}
@@ -826,7 +826,7 @@ func (n *NPC) ensureWeaponEquipped() bool {
 		if invItem == nil || invItem.DefID == "" {
 			continue
 		}
-		if n.dataman.GetItemDef(invItem.DefID).Type != defs.TypeWeapon {
+		if n.dataman.ItemDefs.Get(invItem.DefID).Type != defs.TypeWeapon {
 			continue
 		}
 

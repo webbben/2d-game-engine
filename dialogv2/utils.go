@@ -17,7 +17,7 @@ func InsertDialogVariables(sourceText string, playerInfo defs.PlayerInfo, datama
 			case VarPlayerName:
 				insertString = playerInfo.PlayerName
 			case VarPlayerCulture:
-				cultureDef := dataman.GetCultureDef(playerInfo.PlayerCulture)
+				cultureDef := dataman.CultureDefs.Get(playerInfo.PlayerCulture)
 				insertString = cultureDef.DisplayName
 			default:
 				logz.Panicln("InsertDialogVariables", "variable name not recognized:", v)

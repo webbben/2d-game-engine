@@ -68,7 +68,6 @@ func NewDataManager() *DataManager {
 		characterLevelsCache: make(map[id.CharacterStateID]*characterLevelsCache),
 	}
 
-	// TODO: migrate all to using Registry
 	dataman.MapDefs = NewRegistry("MapDefs", func(v defs.MapDef) id.MapID { return v.ID }, func(md defs.MapDef) error { md.Validate(); return nil })
 	dataman.MapStates = NewRegistry("MapStates", func(ms *state.MapState) id.MapID { return ms.ID }, func(ms *state.MapState) error { return nil })
 	dataman.MapGenerators = NewRegistry("MapGenerators", func(mg defs.MapGenerator) string { return mg.ID }, func(mg defs.MapGenerator) error { mg.Validate(); return nil })
@@ -164,14 +163,6 @@ func (dataman *DataManager) MarkCharacterLevelsDirty(charID id.CharacterStateID)
 	entry.dirty = true
 }
 
-func (dataman *DataManager) LoadCultureGroup(cg defs.CultureGroupDef) {
-	dataman.CultureGroupDefs.Load(cg)
-}
-
-func (dataman *DataManager) GetCultureGroup(id defs.CultureGroupID) defs.CultureGroupDef {
-	return dataman.CultureGroupDefs.Get(id)
-}
-
 func (dataman *DataManager) LoadLevelSys(lvlSys *defs.LevelSystemParameters) {
 	dataman.LevelSysParams = lvlSys
 }
@@ -182,53 +173,6 @@ func (dataman *DataManager) LoadCombatSys(combatSys defs.CombatSystemCalc) {
 
 func (dataman *DataManager) LoadStealthSys(stealthSys defs.StealthSystemCalc) {
 	dataman.StealthSystemCalc = stealthSys
-}
-
-func (dataman *DataManager) LoadCharacterGenerator(chargen defs.CharacterGenerator) {
-	dataman.CharacterGenerators.Load(chargen)
-}
-
-func (dataman DataManager) GetCharacterGenerator(id string) defs.CharacterGenerator {
-	return dataman.CharacterGenerators.Get(id)
-}
-
-func (dataman *DataManager) LoadCultureDef(def defs.CultureDef) { dataman.CultureDefs.Load(def) }
-func (dataman *DataManager) GetCultureDef(id defs.CultureID) defs.CultureDef {
-	return dataman.CultureDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadClassDef(def defs.ClassDef) { dataman.ClassDefs.Load(def) }
-func (dataman *DataManager) GetClassDef(id defs.ClassDefID) defs.ClassDef {
-	return dataman.ClassDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadScenarioDef(def defs.ScenarioDef) { dataman.ScenarioDefs.Load(def) }
-func (dataman *DataManager) GetScenarioDef(id defs.ScenarioID) defs.ScenarioDef {
-	return dataman.ScenarioDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadScheduleDef(sched defs.ScheduleDef) { dataman.NPCSchedules.Load(sched) }
-func (dataman *DataManager) GetScheduleDef(id defs.ScheduleID) defs.ScheduleDef {
-	return dataman.NPCSchedules.Get(id)
-}
-
-func (dataman *DataManager) LoadCharacterDef(charDef defs.CharacterDef) {
-	dataman.CharacterDefs.Load(charDef)
-}
-
-func (dataman *DataManager) GetCharacterDef(id id.CharacterDefID) defs.CharacterDef {
-	return dataman.CharacterDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadCharacterState(charState *state.CharacterState) {
-	if charState == nil {
-		panic("charstate was nil")
-	}
-	dataman.CharacterStates.Load(charState)
-}
-
-func (dataman *DataManager) GetCharacterState(id id.CharacterStateID) *state.CharacterState {
-	return dataman.CharacterStates.Get(id)
 }
 
 func (dataman *DataManager) RemoveCharacterState(id id.CharacterStateID) {
@@ -242,7 +186,7 @@ func (dataman *DataManager) RemoveCharacterState(id id.CharacterStateID) {
 }
 
 func (dataman DataManager) GetNewCharStateID(defID id.CharacterDefID) id.CharacterStateID {
-	charDef := dataman.GetCharacterDef(defID)
+	charDef := dataman.CharacterDefs.Get(defID)
 	var charID id.CharacterStateID
 	if charDef.Unique {
 		charID = id.CharacterStateID(defID)
@@ -256,106 +200,6 @@ func (dataman DataManager) GetNewCharStateID(defID id.CharacterDefID) id.Charact
 		logz.Panicln("DataManager", "Generated Unique ID for Character State was already registered... is this possible?")
 	}
 	return charID
-}
-
-func (dataman *DataManager) LoadDialogTopic(topic *defs.DialogTopic) {
-	dataman.DialogTopics.Load(topic)
-}
-
-func (dataman DataManager) GetDialogTopic(id defs.TopicID) *defs.DialogTopic {
-	return dataman.DialogTopics.Get(id)
-}
-
-func (dataman *DataManager) LoadDialogProfile(profile *defs.DialogProfileDef) {
-	dataman.DialogProfiles.Load(profile)
-}
-
-func (dataman DataManager) GetDialogProfile(id defs.DialogProfileID) *defs.DialogProfileDef {
-	return dataman.DialogProfiles.Get(id)
-}
-
-func (dataman *DataManager) LoadDialogProfileState(profileState *state.DialogProfileState) {
-	dataman.DialogProfileStates.Load(profileState)
-}
-
-func (dataman DataManager) GetDialogProfileState(id defs.DialogProfileID) *state.DialogProfileState {
-	return dataman.DialogProfileStates.Get(id)
-}
-
-func (dataman DataManager) DialogProfileStateExists(id defs.DialogProfileID) bool {
-	if id == "" {
-		panic("id was empty")
-	}
-	return dataman.DialogProfileStates.Exists(id)
-}
-
-func (dataman *DataManager) LoadTraitDef(trait defs.Trait)         { dataman.TraitDefs.Load(trait) }
-func (dataman DataManager) GetTraitDef(id defs.TraitID) defs.Trait { return dataman.TraitDefs.Get(id) }
-
-func (dataman *DataManager) LoadAttributeDef(attr defs.AttributeDef) {
-	dataman.AttributeDefs.Load(attr)
-}
-
-func (dataman DataManager) GetAttributeDef(id defs.AttributeID) defs.AttributeDef {
-	return dataman.AttributeDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadSkillDef(sk defs.SkillDef) { dataman.SkillDefs.Load(sk) }
-func (dataman DataManager) GetSkillDef(id defs.SkillID) defs.SkillDef {
-	return dataman.SkillDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadDriveDef(drive defs.DriveDef) { dataman.DriveDefs.Load(drive) }
-func (dataman DataManager) GetDriveDef(id defs.DriveID) defs.DriveDef {
-	return dataman.DriveDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadBodyPartDef(partDef defs.SelectedPartDef) {
-	dataman.BodyPartDefs.Load(partDef)
-}
-
-func (dataman DataManager) GetBodyPartDef(id defs.BodyPartID) defs.SelectedPartDef {
-	return dataman.BodyPartDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadItemDefs(itemDefs []defs.ItemDef) {
-	for _, itemDef := range itemDefs {
-		dataman.ItemDefs.Load(itemDef)
-	}
-}
-
-func (dataman *DataManager) GetItemDef(defID defs.ItemID) defs.ItemDef {
-	return dataman.ItemDefs.Get(defID)
-}
-
-func (dataman *DataManager) LoadShopkeeperDef(sk defs.ShopkeeperDef) {
-	v := sk
-	dataman.ShopkeeperDefs.Load(&v)
-}
-
-func (dataman *DataManager) GetShopkeeperDef(id defs.ShopID) *defs.ShopkeeperDef {
-	return dataman.ShopkeeperDefs.Get(id)
-}
-
-func (dataman *DataManager) LoadShopkeeperState(sk state.ShopkeeperState) {
-	v := sk
-	dataman.ShopkeeperStates.Load(&v)
-}
-
-func (dataman DataManager) ShopkeeperStateExists(id defs.ShopID) bool {
-	return dataman.ShopkeeperStates.Exists(id)
-}
-
-func (dataman *DataManager) GetShopkeeperState(id defs.ShopID) *state.ShopkeeperState {
-	return dataman.ShopkeeperStates.Get(id)
-}
-
-func (dataman *DataManager) LoadFootstepSFXDef(sfxDef defs.FootstepSFXDef) {
-	dataman.FootstepSFXDefs.Load(sfxDef)
-}
-
-func (dataman *DataManager) GetFootstepSFXDef(id defs.FootstepSFXDefID) defs.FootstepSFXDef {
-	return dataman.FootstepSFXDefs.Get(id)
 }
 
 func (dataman *DataManager) Validate() {

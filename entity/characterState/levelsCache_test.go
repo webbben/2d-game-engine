@@ -24,11 +24,11 @@ func minimalDataman(t *testing.T) *datamanager.DataManager {
 		MiscRate:           1,
 		MiscWeight:         1,
 	})
-	dataman.LoadClassDef(defs.ClassDef{ID: testClassID, SkillCategories: map[defs.SkillID]defs.SkillCategory{}})
-	dataman.LoadCultureDef(defs.CultureDef{
+	dataman.ClassDefs.Load(defs.ClassDef{ID: testClassID, SkillCategories: map[defs.SkillID]defs.SkillCategory{}})
+	dataman.CultureDefs.Load(defs.CultureDef{
 		ID: testCultureID, DisplayName: "Test Culture", Description: "culture used by these tests",
 	})
-	dataman.LoadCharacterDef(defs.CharacterDef{
+	dataman.CharacterDefs.Load(defs.CharacterDef{
 		ID:          testCharDefID,
 		DisplayName: "Test Char",
 		ClassDefID:  testClassID,
@@ -63,7 +63,7 @@ func TestLevelUpInvalidatesCachedLevels(t *testing.T) {
 
 	// SkillCategories is empty, so this skill counts as MISC and its weight is too low to trigger a
 	// character level-up. That would set PendingLevelUp and make any further AddSkillXP a no-op.
-	dataman.LoadCharacterState(&state.CharacterState{
+	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:             charID,
 		DefID:          testCharDefID,
 		BaseSkills:     map[defs.SkillID]int{skillID: 10},
@@ -87,7 +87,7 @@ func TestLevelUpInvalidatesCachedLevels(t *testing.T) {
 
 	AddSkillXP(charID, skillID, 150, dataman, eventBus)
 
-	charState := dataman.GetCharacterState(charID)
+	charState := dataman.CharacterStates.Get(charID)
 	if charState.BaseSkills[skillID] != 11 {
 		t.Fatalf("base skill didn't actually level up: %d, want 11", charState.BaseSkills[skillID])
 	}
@@ -109,11 +109,11 @@ func TestTraitChangeInvalidatesCachedLevels(t *testing.T) {
 	)
 
 	dataman := minimalDataman(t)
-	dataman.LoadTraitDef(defs.Trait{
+	dataman.TraitDefs.Load(defs.Trait{
 		ID: "BRAVE", Name: "Brave", Description: "d",
 		SkillChanges: map[defs.SkillID]int{skillID: 15},
 	})
-	dataman.LoadCharacterState(&state.CharacterState{
+	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:         charID,
 		DefID:      testCharDefID,
 		BaseSkills: map[defs.SkillID]int{skillID: 10},
@@ -125,7 +125,7 @@ func TestTraitChangeInvalidatesCachedLevels(t *testing.T) {
 	}
 
 	// what the character builder and class questionnaire do to a real character
-	charState := dataman.GetCharacterState(charID)
+	charState := dataman.CharacterStates.Get(charID)
 	charState.Traits = append(charState.Traits, "BRAVE")
 	dataman.MarkCharacterLevelsDirty(charID)
 
@@ -144,11 +144,11 @@ func TestCalculateSkillsAndAttributesBypassesTheCache(t *testing.T) {
 	)
 
 	dataman := minimalDataman(t)
-	dataman.LoadTraitDef(defs.Trait{
+	dataman.TraitDefs.Load(defs.Trait{
 		ID: "BRAVE", Name: "Brave", Description: "d",
 		SkillChanges: map[defs.SkillID]int{skillID: 15},
 	})
-	dataman.LoadCharacterState(&state.CharacterState{
+	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:         charID,
 		DefID:      testCharDefID,
 		BaseSkills: map[defs.SkillID]int{skillID: 10},
@@ -160,7 +160,7 @@ func TestCalculateSkillsAndAttributesBypassesTheCache(t *testing.T) {
 	}
 
 	// adding a trait without invalidating leaves the cache stale...
-	charState := dataman.GetCharacterState(charID)
+	charState := dataman.CharacterStates.Get(charID)
 	charState.Traits = append(charState.Traits, "BRAVE")
 
 	// ...but the uncached path always reflects the current state

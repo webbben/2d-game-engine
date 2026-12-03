@@ -115,7 +115,7 @@ func (g *Game) GetHoverTargetInfo() (*defs.NPCInfo, *defs.ObjectInfo) {
 }
 
 func (g *Game) GetItemDef(itemID defs.ItemID) defs.ItemDef {
-	return g.Dataman.GetItemDef(itemID)
+	return g.Dataman.ItemDefs.Get(itemID)
 }
 
 func (g *Game) GetEntityAvatar(charStateID id.CharacterStateID, params defs.GetEntityAvatarParams) *ebiten.Image {

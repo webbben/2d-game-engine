@@ -163,8 +163,8 @@ func NewWorld(
 	}
 
 	for id, def := range w.Dataman.ShopkeeperDefs.All() {
-		if !w.Dataman.ShopkeeperStateExists(id) {
-			w.Dataman.LoadShopkeeperState(state.NewShopKeeperState(*def))
+		if !w.Dataman.ShopkeeperDefs.Exists(id) {
+			w.Dataman.ShopkeeperStates.Load(state.NewShopKeeperState(*def))
 		}
 	}
 
@@ -668,7 +668,7 @@ func (w *World) ChangeMapOccupancy(charStateID id.CharacterStateID, from, to id.
 	w.MapOccupancy[to] = append(w.MapOccupancy[to], charStateID)
 
 	// update character state
-	charState := w.Dataman.GetCharacterState(charStateID)
+	charState := w.Dataman.CharacterStates.Get(charStateID)
 	charState.CurrentMap = to
 
 	// handle placing at spawn point if NPC is entering active map

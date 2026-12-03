@@ -295,7 +295,7 @@ func CreateBody(bodyDef defs.BodyDef, dataman *datamanager.DataManager) EntityBo
 	if bodyDef.BodyID == "" {
 		logz.Panicln("CreateBody", "failed to load body set; id is empty")
 	}
-	skin.BodySet.PartSrc = dataman.GetBodyPartDef(bodyDef.BodyID)
+	skin.BodySet.PartSrc = dataman.BodyPartDefs.Get(bodyDef.BodyID)
 
 	// if a body def is "BodyOnly", that means it's defined entirely with just one set, which is the BodySet.
 	// no other sets such as eyes, hair, arms, etc are defined. Used for creature bodies that just have a simple set
@@ -309,17 +309,17 @@ func CreateBody(bodyDef defs.BodyDef, dataman *datamanager.DataManager) EntityBo
 		if bodyDef.ArmsID == "" {
 			logz.Panicln("CreateBody", "failed to load arms set; id is empty")
 		}
-		skin.ArmsSet.PartSrc = dataman.GetBodyPartDef(bodyDef.ArmsID)
+		skin.ArmsSet.PartSrc = dataman.BodyPartDefs.Get(bodyDef.ArmsID)
 
 		if bodyDef.EyesID == "" {
 			logz.Panicln("CreateBody", "failed to load eyes set; id is empty")
 		}
-		skin.EyesSet.PartSrc = dataman.GetBodyPartDef(bodyDef.EyesID)
+		skin.EyesSet.PartSrc = dataman.BodyPartDefs.Get(bodyDef.EyesID)
 
 		if bodyDef.HairID == "" {
 			logz.Panicln("CreateBody", "failed to load hair set; id is empty")
 		}
-		skin.HairSet.PartSrc = dataman.GetBodyPartDef(bodyDef.HairID)
+		skin.HairSet.PartSrc = dataman.BodyPartDefs.Get(bodyDef.HairID)
 
 		// NOTE: we don't use leg sets anymore. we keep legs sets in the code just in case we'd want it later,
 		// but as of now legs are coupled with the body set, and so leg sets are unused.
@@ -328,7 +328,7 @@ func CreateBody(bodyDef defs.BodyDef, dataman *datamanager.DataManager) EntityBo
 		if bodyDef.LegsID == "" {
 			skin.LegsSet.PartSrc.None = true
 		} else {
-			skin.LegsSet.PartSrc = dataman.GetBodyPartDef(bodyDef.LegsID)
+			skin.LegsSet.PartSrc = dataman.BodyPartDefs.Get(bodyDef.LegsID)
 		}
 	}
 

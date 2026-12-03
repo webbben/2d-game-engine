@@ -67,7 +67,7 @@ func (w *World) CombatProfile(sessionID combat.CombatSessionID, charStateID id.C
 		logz.PanicCtx("CombatProfile", "a dead character was passed in; callers must filter dead characters out first.", charStateID, "sessionID:", sessionID)
 	}
 
-	charState := w.Dataman.GetCharacterState(charStateID)
+	charState := w.Dataman.CharacterStates.Get(charStateID)
 
 	// Read live before the cache check, so both paths see the same value.
 	fleeing := w.IsFleeing(charStateID)
@@ -345,7 +345,7 @@ var _ combat.Resolver = (*World)(nil)
 // target". Use IsDeadOrDying for that; combat does, and so should anything else walking that line.
 func (w *World) IsDead(charID id.CharacterStateID) bool {
 	utils.PanicAssert(charID != "", "id was empty")
-	return w.Dataman.GetCharacterState(charID).Dead
+	return w.Dataman.CharacterStates.Get(charID).Dead
 }
 
 // IsDeadOrDying reports whether a character is past being able to fight.
