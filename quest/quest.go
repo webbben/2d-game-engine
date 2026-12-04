@@ -203,7 +203,7 @@ func (qm QuestManager) GetQuestStage(qid id.QuestID) (stage defs.QuestStageDef, 
 		logz.PanicCtx("QuestManager", "Quest stage not found:", qid, questState.CurrentStage)
 	}
 
-	return stage, status
+	return stage, questState.Status
 }
 
 func (qm *QuestManager) LoadQuestDef(d defs.QuestDef) {

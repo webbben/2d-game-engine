@@ -863,6 +863,11 @@ func (mi *ActiveMap) buildCostMap() [][]int {
 		r := obj.GetRect()
 		overlapTiles := utils.GetOverlappingTiles(r)
 		for _, c := range overlapTiles {
+			if c.X < 0 || c.X >= len(costMap[0]) || c.Y < 0 || c.Y >= len(costMap) {
+				// ignore if the collision is off the map
+				// this could happen if an object is placed partially off the map.
+				continue
+			}
 			costMap[c.Y][c.X] += path_finding.BlockThreshold
 		}
 	}
