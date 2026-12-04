@@ -333,8 +333,11 @@ func (qm *QuestManager) StartQuest(id id.QuestID) {
 		},
 	})
 
+	utils.PanicAssert(len(questDef.Stages) > 0, "quest stages empty")
+	startStage := questDef.Stages[0].ID
+
 	// start the first stage
-	qm.SetQuestStage(id, questDef.StartStage)
+	qm.SetQuestStage(id, startStage)
 }
 
 func (qm *QuestManager) SetQuestStatus(qid id.QuestID, newStatus defs.QuestStatus) {

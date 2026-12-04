@@ -14,10 +14,9 @@ type (
 
 type QuestDef struct {
 	ID          id.QuestID
-	Name        string // actual name that the player sees
-	Description string // initial description of the quest (shown when accepted)
-	Stages      []QuestStageDef
-	StartStage  id.QuestStageID
+	Name        string          // actual name that the player sees
+	Description string          // initial description of the quest (shown when accepted)
+	Stages      []QuestStageDef // the first stage in this slice is the start stage
 
 	StartTrigger QuestStartTrigger // REQ: this is what causes the quest to begin.
 }
@@ -44,18 +43,9 @@ func (qd QuestDef) Validate() {
 	if qd.StartTrigger.EventType == "" {
 		logz.Panicln(string(qd.ID), "quest def has no start trigger event type set")
 	}
-	if qd.StartStage == "" {
-		logz.Panicln(string(qd.ID), "quest def had no start stage defined")
-	}
-	startStageFound := false
+
 	for _, stage := range qd.Stages {
-		if stage.ID == qd.StartStage {
-			startStageFound = true
-		}
 		stage.Validate()
-	}
-	if !startStageFound {
-		logz.Panicln(string(qd.ID), "quest def start stage not found in quest stages")
 	}
 }
 
@@ -67,17 +57,6 @@ func (qd QuestDef) GetStage(stageID id.QuestStageID) (QuestStageDef, bool) {
 	}
 
 	return QuestStageDef{}, false
-}
-
-func NewQuestDef(qid id.QuestID, name string, stages []QuestStageDef, startStage id.QuestStageID) QuestDef {
-	qd := QuestDef{
-		ID:         qid,
-		Name:       name,
-		Stages:     stages,
-		StartStage: startStage,
-	}
-	qd.Validate()
-	return qd
 }
 
 // QuestStageDef defines a specific stage in a quest.
