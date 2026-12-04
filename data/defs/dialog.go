@@ -248,7 +248,7 @@ type DialogCondition interface {
 }
 
 type ConditionContext interface {
-	GetQuestStage(qid QuestID) (QuestStageDef, QuestStatus)
+	GetQuestStage(qid id.QuestID) (QuestStageDef, QuestStatus)
 	GetNPCCharStateID() id.CharacterStateID
 	GetNPCClassDef() ClassDef
 	GetActiveMapDef() MapDef

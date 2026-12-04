@@ -147,10 +147,10 @@ func (c ConditionHasRole) IsMet(ctx defs.ConditionContext) bool {
 
 // ConditionQuestStage checks if the given quest is at the given stage
 type ConditionQuestStage struct {
-	QuestID                       defs.QuestID
+	QuestID                       id.QuestID
 	NotStarted, Completed, Failed bool
 	Active                        bool // if set, evaluates to true if the quest has been started and is not yet completed or failed
-	StageID                       defs.QuestStageID
+	StageID                       id.QuestStageID
 }
 
 func (c ConditionQuestStage) IsMet(ctx defs.ConditionContext) bool {

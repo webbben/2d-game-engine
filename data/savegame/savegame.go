@@ -148,10 +148,21 @@ func SaveGame(
 
 	// QUEST STATES
 
-	active, comp, fail := questMgr.GetAllQuestStates()
-	sf.Quests.Active = active
-	sf.Quests.Completed = comp
-	sf.Quests.Failed = fail
+	for _, questState := range questMgr.GetAllQuestStates() {
+		// we put them into buckets for the save file just for human ease of accessibility
+		switch questState.Status {
+		case quest.NotStarted:
+			logz.PanicCtx("SaveGame", "state was found for NotStarted quest:", questState.DefID)
+		case quest.Active:
+			sf.Quests.Active = append(sf.Quests.Active, *questState)
+		case quest.Completed:
+			sf.Quests.Completed = append(sf.Quests.Completed, *questState)
+		case quest.Failed:
+			sf.Quests.Failed = append(sf.Quests.Failed, *questState)
+		default:
+			logz.Panicln("SaveFile", "unrecognized quest status:", questState.Status)
+		}
+	}
 
 	// GUARD SYSTEMS
 
@@ -254,7 +265,7 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 	allQuestStates = append(allQuestStates, sf.Quests.Completed...)
 	allQuestStates = append(allQuestStates, sf.Quests.Failed...)
 	for _, st := range allQuestStates {
-		questMgr.LoadQuestState(st)
+		questMgr.LoadQuestState(&st)
 	}
 
 	questMgr.CreateEventTypeIndices()

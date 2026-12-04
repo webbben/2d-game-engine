@@ -262,7 +262,7 @@ func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.Ro
 	return charState.Roles[roleID]
 }
 
-func (ctx DialogContext) GetQuestStage(qid defs.QuestID) (defs.QuestStageDef, defs.QuestStatus) {
+func (ctx DialogContext) GetQuestStage(qid id.QuestID) (defs.QuestStageDef, defs.QuestStatus) {
 	return ctx.questman.GetQuestStage(qid)
 }
 

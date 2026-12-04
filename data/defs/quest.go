@@ -1,13 +1,11 @@
 package defs
 
 import (
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
 type (
-	QuestID      string
-	QuestStageID string
-
 	QuestActionType     string
 	QuestConditionType  string
 	QuestTerminalStatus int // represents if a quest stage triggers the end of a quest (failure, success, or still going).
@@ -15,11 +13,11 @@ type (
 )
 
 type QuestDef struct {
-	ID          QuestID
+	ID          id.QuestID
 	Name        string // actual name that the player sees
 	Description string // initial description of the quest (shown when accepted)
-	Stages      map[QuestStageID]QuestStageDef
-	StartStage  QuestStageID
+	Stages      []QuestStageDef
+	StartStage  id.QuestStageID
 
 	StartTrigger QuestStartTrigger // REQ: this is what causes the quest to begin.
 }
@@ -61,9 +59,19 @@ func (qd QuestDef) Validate() {
 	}
 }
 
-func NewQuestDef(id QuestID, name string, stages map[QuestStageID]QuestStageDef, startStage QuestStageID) QuestDef {
+func (qd QuestDef) GetStage(stageID id.QuestStageID) (QuestStageDef, bool) {
+	for _, stage := range qd.Stages {
+		if stage.ID == stageID {
+			return stage, true
+		}
+	}
+
+	return QuestStageDef{}, false
+}
+
+func NewQuestDef(qid id.QuestID, name string, stages []QuestStageDef, startStage id.QuestStageID) QuestDef {
 	qd := QuestDef{
-		ID:         id,
+		ID:         qid,
 		Name:       name,
 		Stages:     stages,
 		StartStage: startStage,
@@ -82,7 +90,7 @@ func NewQuestDef(id QuestID, name string, stages map[QuestStageID]QuestStageDef,
 //
 // - Knows what the next stage is
 type QuestStageDef struct {
-	ID             QuestStageID
+	ID             id.QuestStageID
 	Title          string        // OPT: shows a title for the quest stage to the player
 	Objective      string        // REQ: what the player sees as the current objective. Should be somewhat brief and to the point.
 	Description    string        // OPT: longer context about the current objective, and adds some narrative to the events.
@@ -120,7 +128,7 @@ type QuestReactionDef struct {
 	SubscribeEvent EventType // The event type to listen to, that triggers this Reaction to run, and check its conditions. This is so that we aren't constantly checking conditions on every loop.
 	Conditions     []QuestConditionDef
 	Effects        []WorldEffect
-	NextStage      QuestStageID // Points to the next quest stage.
+	NextStage      id.QuestStageID // Points to the next quest stage.
 }
 
 func (qr QuestReactionDef) Validate() {

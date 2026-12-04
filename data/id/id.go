@@ -17,6 +17,9 @@ type (
 
 	BookID string
 
+	QuestID      string
+	QuestStageID string
+
 	GuardSystemID string
 	GuardPostID   string
 )

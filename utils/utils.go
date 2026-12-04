@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/config"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/display"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"golang.org/x/text/message"
 )
 
@@ -131,6 +131,8 @@ func RoundUpToTile(v int, tilesize int) int {
 	return RoundDownToTile(v+tilesize, tilesize)
 }
 
+// PanicAssert is a quick way to add assertions into code.
+// It's just meant for short sanity checks; if you need to give extra context, it's better to use something like logz.PanicCtx
 func PanicAssert(assertTrue bool, failMsg string) {
 	if !assertTrue {
 		logz.Panicln("Assert", failMsg)

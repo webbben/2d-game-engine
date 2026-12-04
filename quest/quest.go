@@ -3,9 +3,11 @@ package quest
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 const (
@@ -30,33 +32,22 @@ type QuestManager struct {
 	// we define quest defs here instead of the definitionManager, just because it makes sense to store them here.
 	// I don't think any other place in the game will need to be able to get quest defs from the definition manager, except for maybe
 	// some UI pages that want to display quest info.
-	questDefs map[defs.QuestID]defs.QuestDef
+	questDefs map[id.QuestID]defs.QuestDef
 
-	startTriggersByEvent  map[defs.EventType][]defs.QuestID // maps event types to all quests that have start triggers that listen to that event
-	stageReactionsByEvent map[defs.EventType][]defs.QuestID // maps event types to all quests that have stage reactions that listen to that event
+	startTriggersByEvent  map[defs.EventType][]id.QuestID // maps event types to all quests that have start triggers that listen to that event
+	stageReactionsByEvent map[defs.EventType][]id.QuestID // maps event types to all quests that have stage reactions that listen to that event
 
-	notStarted map[defs.QuestID]bool // tracks which quests have not started yet, and therefore should have their start triggers checked
-	active     map[defs.QuestID]*state.QuestState
-	completed  map[defs.QuestID]*state.QuestState
-	failed     map[defs.QuestID]*state.QuestState
+	notStarted map[id.QuestID]bool // tracks which quests have not started yet, and therefore should have their start triggers checked
+
+	questStates map[id.QuestID]*state.QuestState
 
 	world defs.GameQuestContext
 
 	eventBus *pubsub.EventBus
 }
 
-func (qm QuestManager) GetAllQuestStates() (active []state.QuestState, comp []state.QuestState, fail []state.QuestState) {
-	for _, st := range qm.active {
-		active = append(active, *st)
-	}
-	for _, st := range qm.completed {
-		comp = append(comp, *st)
-	}
-	for _, st := range qm.failed {
-		fail = append(fail, *st)
-	}
-
-	return active, comp, fail
+func (qm QuestManager) GetAllQuestStates() map[id.QuestID]*state.QuestState {
+	return qm.questStates
 }
 
 func NewQuestManager(eventBus *pubsub.EventBus, worldRef defs.GameQuestContext) *QuestManager {
@@ -70,15 +61,13 @@ func NewQuestManager(eventBus *pubsub.EventBus, worldRef defs.GameQuestContext) 
 		eventBus: eventBus,
 		world:    worldRef,
 
-		questDefs: make(map[defs.QuestID]defs.QuestDef),
+		questDefs: make(map[id.QuestID]defs.QuestDef),
 		// NOTE: I purposely did not create the index maps here, since I want to be able to tell
 		// when they've explicitly been created (which is done after loading all quest data).
 
 		// quest buckets
-		notStarted: make(map[defs.QuestID]bool),
-		active:     make(map[defs.QuestID]*state.QuestState),
-		completed:  make(map[defs.QuestID]*state.QuestState),
-		failed:     make(map[defs.QuestID]*state.QuestState),
+		notStarted:  make(map[id.QuestID]bool),
+		questStates: make(map[id.QuestID]*state.QuestState),
 	}
 
 	qm.eventBus.SubscribeAll("QuestManager", qm.OnEvent)
@@ -120,18 +109,19 @@ func (qm *QuestManager) OnEvent(event defs.Event) {
 
 	activeQuests, exists := qm.stageReactionsByEvent[event.Type]
 	if exists {
-		logz.Println("QuestManager:OnEvent", "event type matches with a stage reaction")
 		for _, questID := range activeQuests {
-			if qm.GetQuestStatus(questID) != Active {
-				// possibly, this quest was active at load time but has already finished
+			stage, status := qm.GetQuestStage(questID)
+			utils.PanicAssert(status != NotStarted, "status was unexpectedly NotStarted")
+			if status != Active {
+				// possibly, this quest was active at load time but has already finished, so this is just a stale match
 				continue
 			}
-			stage := qm.GetActiveQuestStage(questID)
 			for _, reaction := range stage.Reactions {
 				if reaction.SubscribeEvent != event.Type {
 					continue
 				}
 				if qm.conditionsMet(reaction.Conditions, questID, event) {
+					logz.Silent("QuestManager", "event matched conditions of quest reaction:", event.Type, questID)
 					qm.RunReaction(questID, reaction, event)
 					// only one reaction can run per stage; first one that executes is the one we use
 					break
@@ -144,7 +134,7 @@ func (qm *QuestManager) OnEvent(event defs.Event) {
 	}
 }
 
-func (qm *QuestManager) RunReaction(questID defs.QuestID, reaction defs.QuestReactionDef, event defs.Event) {
+func (qm *QuestManager) RunReaction(questID id.QuestID, reaction defs.QuestReactionDef, event defs.Event) {
 	for _, effect := range reaction.Effects {
 		effect.Apply(qm.world)
 	}
@@ -157,18 +147,22 @@ func (qm *QuestManager) RunReaction(questID defs.QuestID, reaction defs.QuestRea
 	qm.SetQuestStage(questID, reaction.NextStage)
 }
 
-func (qm *QuestManager) SetQuestStage(questID defs.QuestID, nextStage defs.QuestStageID) {
+func (qm *QuestManager) SetQuestStage(questID id.QuestID, nextStage id.QuestStageID) {
 	questDef := qm.GetQuestDef(questID)
 
 	// get stage def
-	stageDef := questDef.Stages[nextStage]
+	stageDef, found := questDef.GetStage(nextStage)
+	if !found {
+		logz.PanicCtx("QuestManager", "quest stage not found:", questID, nextStage)
+	}
 
 	for _, effect := range stageDef.OnEnter {
 		effect.Apply(qm.world)
 	}
 
 	// set current stage ID in quest state
-	questState := qm.GetActiveQuestState(questID)
+	questState := qm.GetQuestState(questID)
+	utils.PanicAssert(questState.Status == Active, "quest status was expected to be active, but wasn't")
 	questState.CurrentStage = nextStage
 
 	// check if this is a terminal stage
@@ -179,6 +173,8 @@ func (qm *QuestManager) SetQuestStage(questID defs.QuestID, nextStage defs.Quest
 		qm.FailQuest(questID)
 	}
 
+	logz.Println("QuestManager", "Quest stage changed:", questID, nextStage)
+
 	qm.eventBus.Publish(defs.Event{
 		Type: pubsub.EventQuestStageEntered,
 		Data: map[string]any{
@@ -188,44 +184,23 @@ func (qm *QuestManager) SetQuestStage(questID defs.QuestID, nextStage defs.Quest
 	})
 }
 
-// GetActiveQuestStage gets the stage of an active quest.
-// TODO: why have a function specifically for active quests?
-// I made a function that works for quests of all statuses now.
-func (qm QuestManager) GetActiveQuestStage(questID defs.QuestID) defs.QuestStageDef {
-	questState, found := qm.active[questID]
-	if !found {
-		panic("quest wasn't active")
-	}
-	currentStageID := questState.CurrentStage
-	questDef := qm.GetQuestDef(questID)
-	return questDef.Stages[currentStageID]
-}
-
 // GetQuestState gets the state of a quest, if it exists. returns nil for quests that haven't started yet.
-func (qm QuestManager) GetQuestState(qid defs.QuestID) *state.QuestState {
-	status := qm.GetQuestStatus(qid)
-	switch status {
-	case Active:
-		return qm.active[qid]
-	case Completed:
-		return qm.completed[qid]
-	case Failed:
-		return qm.failed[qid]
-	default:
-		return nil
-	}
+func (qm QuestManager) GetQuestState(qid id.QuestID) *state.QuestState {
+	return qm.questStates[qid]
 }
 
-func (qm QuestManager) GetQuestStage(qid defs.QuestID) (stage defs.QuestStageDef, status defs.QuestStatus) {
+func (qm QuestManager) GetQuestStage(qid id.QuestID) (stage defs.QuestStageDef, status defs.QuestStatus) {
 	questState := qm.GetQuestState(qid)
+	if questState == nil {
+		// quest not started yet
+		return defs.QuestStageDef{}, NotStarted
+	}
+
 	questDef := qm.GetQuestDef(qid)
 
-	status = qm.GetQuestStatus(qid)
-
-	stage = defs.QuestStageDef{}
-
-	if questState != nil {
-		stage = questDef.Stages[questState.CurrentStage]
+	stage, found := questDef.GetStage(questState.CurrentStage)
+	if !found {
+		logz.PanicCtx("QuestManager", "Quest stage not found:", qid, questState.CurrentStage)
 	}
 
 	return stage, status
@@ -247,25 +222,29 @@ func (qm *QuestManager) LoadQuestDef(d defs.QuestDef) {
 // stage reaction events instead of recalculating all indices.
 func (qm *QuestManager) CreateEventTypeIndices() {
 	logz.Println("QuestManager", "creating event type indices")
-	qm.stageReactionsByEvent = make(map[defs.EventType][]defs.QuestID)
-	qm.startTriggersByEvent = make(map[defs.EventType][]defs.QuestID)
+	qm.stageReactionsByEvent = make(map[defs.EventType][]id.QuestID)
+	qm.startTriggersByEvent = make(map[defs.EventType][]id.QuestID)
 
 	// setup start triggers index for quests that haven't been started yet
 	for questID := range qm.notStarted {
 		d := qm.GetQuestDef(questID)
 		if _, exists := qm.startTriggersByEvent[d.StartTrigger.EventType]; !exists {
-			qm.startTriggersByEvent[d.StartTrigger.EventType] = []defs.QuestID{}
+			qm.startTriggersByEvent[d.StartTrigger.EventType] = []id.QuestID{}
 		}
 		qm.startTriggersByEvent[d.StartTrigger.EventType] = append(qm.startTriggersByEvent[d.StartTrigger.EventType], d.ID)
 	}
 
 	// setup stage reaction events index for quests that are active
-	for questID := range qm.active {
+	for questID, questState := range qm.questStates {
+		if questState.Status != Active {
+			continue
+		}
+
 		d := qm.GetQuestDef(questID)
 		for _, stage := range d.Stages {
 			for _, reaction := range stage.Reactions {
 				if _, exists := qm.stageReactionsByEvent[reaction.SubscribeEvent]; !exists {
-					qm.stageReactionsByEvent[reaction.SubscribeEvent] = []defs.QuestID{}
+					qm.stageReactionsByEvent[reaction.SubscribeEvent] = []id.QuestID{}
 				}
 				// we only index by quest ID, even though these reactions are more specifically associated to a specific stage.
 				// it should work fine; what it means is, when an event happens and it matches to a questID in this map, we have to look up the
@@ -281,24 +260,17 @@ func (qm *QuestManager) CreateEventTypeIndices() {
 		panic("both indices are empty... this doesn't seem right")
 	}
 
-	logz.Println("QuestManager", "start triggers index:", qm.startTriggersByEvent)
-	logz.Println("QuestManager", "stage reaction triggers index:", qm.stageReactionsByEvent)
+	logz.Println("QuestManager", "indices created")
 }
 
-func (qm *QuestManager) LoadQuestState(questState state.QuestState) {
-	// TODO: validate quest states
-	switch questState.Status {
-	case Active:
-		qm.active[questState.DefID] = &questState
-	case Completed:
-		qm.completed[questState.DefID] = &questState
-	case Failed:
-		qm.failed[questState.DefID] = &questState
-	case NotStarted:
-		logz.Panicln("QuestManager", "loading quest state, but state has a NotStarted status...")
-	default:
-		logz.Panicln("QuestManager", "loaded quest state has unrecognized status:", questState.DefID, questState.Status)
+func (qm *QuestManager) LoadQuestState(questState *state.QuestState) {
+	if questState.Status == NotStarted {
+		logz.PanicCtx("QuestManager", "questState has status NotStarted; quests aren't supposed to have a state if they aren't started, right?", questState.DefID)
 	}
+	if _, exists := qm.questStates[questState.DefID]; exists {
+		logz.PanicCtx("QuestManager", "tried to load quest state that already exists", questState.DefID)
+	}
+	qm.questStates[questState.DefID] = questState
 
 	// remove it from notStarted
 	if _, exists := qm.notStarted[questState.DefID]; !exists {
@@ -310,7 +282,7 @@ func (qm *QuestManager) LoadQuestState(questState state.QuestState) {
 	delete(qm.notStarted, questState.DefID)
 }
 
-func (qm *QuestManager) GetQuestDef(id defs.QuestID) defs.QuestDef {
+func (qm *QuestManager) GetQuestDef(id id.QuestID) defs.QuestDef {
 	if id == "" {
 		panic("id was empty")
 	}
@@ -321,42 +293,18 @@ func (qm *QuestManager) GetQuestDef(id defs.QuestID) defs.QuestDef {
 	return questDef
 }
 
-func (qm QuestManager) GetActiveQuestState(id defs.QuestID) *state.QuestState {
-	if id == "" {
-		panic("id was empty")
-	}
-	questState, exists := qm.active[id]
-	if !exists {
-		logz.Panicln("QuestManager", "tried to get active quest state, but it didn't exist:", id)
-	}
-
-	return questState
-}
-
 // GetQuestStatus checks (and confirms validity) of a quest's status
-func (qm QuestManager) GetQuestStatus(id defs.QuestID) defs.QuestStatus {
-	if questState, exists := qm.active[id]; exists {
-		if questState.Status != Active {
-			logz.Panicln("QuestManager", "GetQuestStatus: quest is in active bucket, but status is wrong:", questState.Status)
-		}
-		return Active
+func (qm QuestManager) GetQuestStatus(qid id.QuestID) defs.QuestStatus {
+	questState, exists := qm.questStates[qid]
+	if !exists {
+		return NotStarted
 	}
-	if questState, exists := qm.completed[id]; exists {
-		if questState.Status != Completed {
-			logz.Panicln("QuestManager", "GetQuestStatus: quest is in completed bucket, but status is wrong:", questState.Status)
-		}
-		return Completed
-	}
-	if questState, exists := qm.failed[id]; exists {
-		if questState.Status != Failed {
-			logz.Panicln("QuestManager", "GetQuestStatus: quest is in failed bucket, but status is wrong:", questState.Status)
-		}
-		return Failed
-	}
-	return NotStarted
+	utils.PanicAssert(questState.Status != NotStarted, "questState had NotStarted status unexpectedly")
+
+	return questState.Status
 }
 
-func (qm *QuestManager) StartQuest(id defs.QuestID) {
+func (qm *QuestManager) StartQuest(id id.QuestID) {
 	if id == "" {
 		panic("id was empty")
 	}
@@ -373,7 +321,7 @@ func (qm *QuestManager) StartQuest(id defs.QuestID) {
 		Status: Active,
 	}
 
-	qm.active[id] = &questState
+	qm.questStates[id] = &questState
 
 	// recreate indices since we need this quests' events included
 	qm.CreateEventTypeIndices()
@@ -389,51 +337,24 @@ func (qm *QuestManager) StartQuest(id defs.QuestID) {
 	qm.SetQuestStage(id, questDef.StartStage)
 }
 
-func (qm *QuestManager) CompleteQuest(id defs.QuestID) {
-	if id == "" {
-		panic("id was empty")
-	}
+func (qm *QuestManager) SetQuestStatus(qid id.QuestID, newStatus defs.QuestStatus) {
+	utils.PanicAssert(qid != "", "id was empty")
 
-	// make sure this quest is active
-	switch qm.GetQuestStatus(id) {
-	case NotStarted:
-		logz.Panicln("QuestManager", "tried to complete quest, but it wasn't started yet")
-	case Completed:
-		logz.Panicln("QuestManager", "tried to complete quest, but it was already completed")
-	case Failed:
-		logz.Panicln("QuestManager", "tried to complete quest, but it was already failed")
-	}
+	questState := qm.questStates[qid]
+	utils.PanicAssert(questState.Status != newStatus, "quest already at given status")
 
-	// move quest from active to completed
-	questState := *qm.active[id]
-	questState.Status = Completed
-	delete(qm.active, id)
-	qm.completed[id] = &questState
+	questState.Status = newStatus
 }
 
-func (qm *QuestManager) FailQuest(id defs.QuestID) {
-	if id == "" {
-		panic("id was empty")
-	}
-
-	// make sure this quest is active
-	switch qm.GetQuestStatus(id) {
-	case NotStarted:
-		logz.Panicln("QuestManager", "tried to fail quest, but it wasn't started yet")
-	case Completed:
-		logz.Panicln("QuestManager", "tried to fail quest, but it was already completed")
-	case Failed:
-		logz.Panicln("QuestManager", "tried to fail quest, but it was already failed")
-	}
-
-	// move quest from active to failed
-	questState := *qm.active[id]
-	questState.Status = Failed
-	delete(qm.active, id)
-	qm.failed[id] = &questState
+func (qm *QuestManager) CompleteQuest(qid id.QuestID) {
+	qm.SetQuestStatus(qid, Completed)
 }
 
-func (qm *QuestManager) conditionsMet(conditions []defs.QuestConditionDef, questID defs.QuestID, event defs.Event) bool {
+func (qm *QuestManager) FailQuest(qid id.QuestID) {
+	qm.SetQuestStatus(qid, Failed)
+}
+
+func (qm *QuestManager) conditionsMet(conditions []defs.QuestConditionDef, questID id.QuestID, event defs.Event) bool {
 	// questState := qm.GetActiveQuestState(questID)
 	for _, cond := range conditions {
 		switch cond.Type {
