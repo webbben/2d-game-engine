@@ -248,6 +248,12 @@ func (ctx DialogContext) IsNPCOfferingSurrender() bool {
 	return ctx.HasNPCSurrenderOffer(ctx.CharStateID)
 }
 
+// GetNPCFollowerLeader asks about the npc this dialog is actually with.
+func (ctx DialogContext) GetNPCFollowerLeader() id.CharacterStateID {
+	charState := ctx.dataman.CharacterStates.Get(ctx.CharStateID)
+	return charState.LeaderID
+}
+
 func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.RoleID) bool {
 	charState := ctx.dataman.CharacterStates.Get(id)
 	return charState.Roles[roleID]

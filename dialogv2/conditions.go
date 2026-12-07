@@ -263,6 +263,21 @@ func (c ConditionOpinion) IsMet(ctx defs.ConditionContext) bool {
 	return opinion == c.Value
 }
 
+// ConditionFollower is met when the npc being talked to has a follower assignment. A non-empty
+// LeaderID requires them to be following that specific character; empty means following anyone.
+// Dialog profiles can negate it with ConditionNOT to show a "follow me" topic only to free npcs.
+type ConditionFollower struct {
+	LeaderID id.CharacterStateID
+}
+
+func (c ConditionFollower) IsMet(ctx defs.ConditionContext) bool {
+	leader := ctx.GetNPCFollowerLeader()
+	if c.LeaderID == "" {
+		return leader != ""
+	}
+	return leader == c.LeaderID
+}
+
 type ConditionSeenTopic struct {
 	TopicID defs.TopicID
 }

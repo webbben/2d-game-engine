@@ -304,7 +304,7 @@ func (w *World) assignGuardPosts() {
 
 func (w *World) EnterMapAtPosition(mapID id.MapID, x, y float64, doTransition bool) {
 	loadFunc := func(ctx defs.GameContext) {
-		w.setupNewMap(mapID)
+		w.setupNewMap(mapID, 0)
 		w.ActiveMap.PlacePlayerAtPosition(w.Player, x, y)
 
 		// only unpause simulation if we aren't in a scenario (simulation doesn't run in scenarios)
@@ -326,7 +326,7 @@ func (w *World) EnterMapAtPosition(mapID id.MapID, x, y float64, doTransition bo
 func (w *World) EnterMap(mapID id.MapID, playerSpawnIndex int, doTransition bool) {
 	loadFunc := func(ctx defs.GameContext) {
 		logz.Println("EnterMap", "start")
-		w.setupNewMap(mapID)
+		w.setupNewMap(mapID, playerSpawnIndex)
 		w.ActiveMap.PlacePlayerAtSpawnPoint(w.Player, playerSpawnIndex)
 
 		// only unpause simulation if we aren't in a scenario (simulation doesn't run in scenarios)
@@ -348,7 +348,7 @@ func (w *World) EnterMap(mapID id.MapID, playerSpawnIndex int, doTransition bool
 	}
 }
 
-func (w *World) setupNewMap(mapID id.MapID) {
+func (w *World) setupNewMap(mapID id.MapID, followerSpawnIndex int) {
 	if !w.SimPaused.Load() {
 		logz.Panicln("setupNewMap", "setting up new map, but simulation isn't paused.")
 	}
@@ -376,6 +376,15 @@ func (w *World) setupNewMap(mapID id.MapID) {
 		false,
 	)
 
+	// Keep the player's CurrentMap in sync. Unlike NPCs, the player is not in MapOccupancy, so nothing
+	// else updates this. Followers use it to locate their leader across maps, and it is saved with the
+	// character state.
+	if w.Player != nil {
+		if playerState, ok := w.Dataman.CharacterStates.Lookup(id.PlayerStateID); ok {
+			playerState.CurrentMap = mapID
+		}
+	}
+
 	// initialize day light and send out hour event
 	// skip NPC check since that is handled below in the NPC loading functions
 	currentTime := w.Clock.GetCurrentGameTime()
@@ -391,9 +400,80 @@ func (w *World) setupNewMap(mapID id.MapID) {
 		w.loadScenario(scenarioDef)
 	} else {
 		w.loadRegularMapNPCs()
+		// The player's followers travel with them. This runs after regular NPC loading, so a follower
+		// already scheduled into this map is left where it is and simply picks the player up when it
+		// next updates.
+		w.bringFollowersIntoActiveMap(id.PlayerStateID, mapID, followerSpawnIndex)
 	}
 
 	debug.StopTimer("setupNewMap", false)
+}
+
+// IsActiveMapScenario reports whether the current map is running a scripted scenario. Followers use
+// this to avoid chasing a leader into a scenario map's scripted cast; they wait and rejoin later.
+func (w *World) IsActiveMapScenario() bool {
+	return w.ActiveMap != nil && w.ActiveMap.InScenario
+}
+
+// leaderMap returns the map a leader is currently in. The player is not in MapOccupancy, so while a
+// map is loaded the active map is authoritative; otherwise (world startup, saves) fall back to the
+// synced CharacterState.
+func (w *World) leaderMap(leaderID id.CharacterStateID) (id.MapID, bool) {
+	if leaderID == id.PlayerStateID {
+		if active := w.GetActiveMapID(); active != "" {
+			return active, true
+		}
+	}
+	leaderState, ok := w.Dataman.CharacterStates.Lookup(leaderID)
+	if !ok || leaderState.CurrentMap == "" {
+		return "", false
+	}
+	return leaderState.CurrentMap, true
+}
+
+// followersOf returns the NPCs whose durable assignment names the given leader.
+func (w *World) followersOf(leaderID id.CharacterStateID) []*npc.NPC {
+	var followers []*npc.NPC
+	for _, n := range w.NPCs {
+		if n.CharacterStateRef.LeaderID == leaderID {
+			followers = append(followers, n)
+		}
+	}
+	return followers
+}
+
+// bringFollowersIntoActiveMap moves a leader's followers into the active map at the given spawn
+// point. Followers already in the destination map are skipped: loadRegularMapNPCs loaded them, and
+// their current task is already set up. Anyone else is taken out of combat (a fight must not cross
+// maps with them) and re-established as a follower in the new map.
+func (w *World) bringFollowersIntoActiveMap(leaderID id.CharacterStateID, mapID id.MapID, spawnIndex int) {
+	if w.ActiveMap == nil || w.ActiveMap.MapID != mapID {
+		logz.Panicln("bringFollowersIntoActiveMap", "active map does not match destination", mapID)
+	}
+
+	for _, n := range w.followersOf(leaderID) {
+		if n.Entity.IsDead() {
+			continue
+		}
+		if n.CharacterStateRef.CurrentMap == mapID {
+			continue
+		}
+		from := n.CharacterStateRef.CurrentMap
+		if from == "" {
+			logz.Println("bringFollowersIntoActiveMap", "follower had no current map", n.WhoAmI())
+			continue
+		}
+
+		w.LeaveCombat(n.ID())
+		w.ChangeMapOccupancy(n.ID(), from, mapID, spawnIndex)
+
+		// Recreate the follower task for the new map (a fight may have been current, in which case
+		// the assignment is rejected and resumes after the fight through the task-decision loop).
+		n.BeginFollowingLeader()
+		if n.CurrentTask != nil {
+			n.CurrentTask.SetupActiveState()
+		}
+	}
 }
 
 func (w *World) loadRegularMapNPCs() {

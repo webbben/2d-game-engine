@@ -6,6 +6,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/object"
 	"github.com/webbben/2d-game-engine/pubsub"
@@ -108,22 +109,49 @@ func (w *World) startNpcSimulation() {
 func (w *World) initializeNpcWorldState() {
 	gameTime := w.Clock.GetCurrentGameTime()
 
-	for id, n := range w.NPCs {
+	for charID, n := range w.NPCs {
 		if n.CharacterStateRef.Temp {
-			logz.Println("SIMULATION", id)
+			logz.Println("SIMULATION", charID)
 			logz.Panicln("SIMULATION", "temp character found in NPC task initialization")
 		}
 		// build the task scheduled for this hour, resolve where it places the NPC, and run it (keeping the same
 		// built task). DO_NOTHING hours set no task. Placement happens here via ChangeMapOccupancy.
 		n.ClearCurrentTask()
-		startMap := n.SetupScheduledTaskForPlacement(gameTime)
+
+		// A follower's durable assignment replaces the schedule. Drop assignments to leaders that no longer
+		// exist (or died), then place the NPC with that leader rather than at its scheduled location.
+		leaderID := n.CharacterStateRef.LeaderID
+		if leaderID != "" {
+			leaderState, ok := w.Dataman.CharacterStates.Lookup(leaderID)
+			if !ok || leaderState.Dead || leaderID == n.ID() {
+				logz.Println("SIMULATION", "dropping invalid follower assignment:", charID, "leader:", leaderID)
+				n.CharacterStateRef.LeaderID = ""
+				leaderID = ""
+			}
+		}
+
+		var startMap id.MapID
+		if leaderID != "" {
+			var ok bool
+			startMap, ok = w.leaderMap(leaderID)
+			if !ok {
+				// The leader hasn't been placed yet (e.g. an NPC initialised later in this loop).
+				// Keep the follower where it was instead of sending it to work; the follower task
+				// routes to the leader as soon as the leader's map is known.
+				startMap = n.CharacterStateRef.CurrentMap
+			}
+			n.BeginFollowingLeader()
+		}
+		if startMap == "" {
+			startMap = n.SetupScheduledTaskForPlacement(gameTime)
+		}
 		if startMap == "" {
 			// No start map? strange...
-			logz.Println("SIMULATION", id)
+			logz.Println("SIMULATION", charID)
 			logz.Panicln("SIMULATION", "NPC didn't have a start map")
 		}
 		if startMap != n.CharacterStateRef.CurrentMap {
-			w.ChangeMapOccupancy(id, n.CharacterStateRef.CurrentMap, startMap, -1)
+			w.ChangeMapOccupancy(charID, n.CharacterStateRef.CurrentMap, startMap, -1)
 		}
 	}
 }

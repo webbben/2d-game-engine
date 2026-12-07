@@ -34,6 +34,17 @@ func (w *World) handleEntityDeath(charID id.CharacterStateID) {
 	// applies to them.
 	w.LeaveCombat(charID)
 
+	// A dead leader releases every follower, whether or not the follower is loaded in the active map.
+	// Clearing the durable assignment here means an off-map follower doesn't keep walking toward a
+	// corpse after its next simulation tick.
+	w.releaseFollowersOf(charID)
+
+	// The dead character's own follower assignment is over too (the player is never a follower, but
+	// this is harmless for them).
+	if charState, ok := w.Dataman.CharacterStates.Lookup(charID); ok {
+		charState.LeaderID = ""
+	}
+
 	if charID == id.PlayerStateID {
 		// The player's death is a game-over state, not a body to be cleaned up. The rest of this is about
 		// corpses: stopping an NPC's tasks, and taking the body away later. Neither means anything for the
@@ -48,6 +59,16 @@ func (w *World) handleEntityDeath(charID id.CharacterStateID) {
 
 	// Schedule the body to be taken away later.
 	w.scheduleCorpseExpiry(charID)
+}
+
+// releaseFollowersOf clears the durable follower assignment of everyone following the dead leader.
+func (w *World) releaseFollowersOf(leaderID id.CharacterStateID) {
+	for _, n := range w.followersOf(leaderID) {
+		if n.Entity.IsDead() {
+			continue
+		}
+		n.StopFollowingLeader()
+	}
 }
 
 // stopDeadNPC finishes a dead NPC's current task and prevents the decision loop from assigning another.

@@ -27,7 +27,7 @@ type CharacterState struct {
 	// Bed Location
 
 	HomeMapID    id.MapID // ID of the map that represents this character's home
-	HomeMapBedID int        // object ID that represents the bed, in the home map
+	HomeMapBedID int      // object ID that represents the bed, in the home map
 
 	CurrentMap id.MapID // the map that the character is currently in. Mainly used for NPCs since they may not be in the same map as the player.
 
@@ -75,6 +75,8 @@ type CharacterState struct {
 	// Note: if you are dealing with an entity and want to know if its dead, check entity.IsDead instead, since there
 	// could be a single tick window where this is out of sync (health is <= 0, but Dead not set yet).
 	Dead bool
+
+	LeaderID id.CharacterStateID // if set, this character is a follower of another character.
 }
 
 // WalkSpeed returns a walking speed, calculated by character stats (chiefly Agility)
@@ -89,66 +91,66 @@ func (cs CharacterState) RunSpeed() float64 {
 	return 2.0
 }
 
-func (cd CharacterState) Validate() {
-	if cd.ID == "" {
-		logz.Panicln(cd.DisplayName, "entity ID must not be empty!")
+func (cs CharacterState) Validate() {
+	if cs.ID == "" {
+		logz.Panicln(cs.DisplayName, "entity ID must not be empty!")
 	}
-	if cd.DisplayName == "" {
-		logz.Panicln(cd.DisplayName, "entity displayName must not be empty!")
+	if cs.DisplayName == "" {
+		logz.Panicln(cs.DisplayName, "entity displayName must not be empty!")
 	}
-	if cd.WalkSpeed() == 0 {
-		logz.Panicln(cd.DisplayName, "walk speed is 0")
+	if cs.WalkSpeed() == 0 {
+		logz.Panicln(cs.DisplayName, "walk speed is 0")
 	}
-	if cd.RunSpeed() == 0 {
-		logz.Panicln(cd.DisplayName, "run speed is 0")
+	if cs.RunSpeed() == 0 {
+		logz.Panicln(cs.DisplayName, "run speed is 0")
 	}
-	if cd.WalkSpeed() == cd.RunSpeed() {
-		logz.Panicln(cd.DisplayName, "run speed and walk speed are the same:", cd.RunSpeed())
+	if cs.WalkSpeed() == cs.RunSpeed() {
+		logz.Panicln(cs.DisplayName, "run speed and walk speed are the same:", cs.RunSpeed())
 	}
-	if len(cd.InventoryItems) == 0 {
-		logz.Panicln(cd.DisplayName, "inventory size is 0")
+	if len(cs.InventoryItems) == 0 {
+		logz.Panicln(cs.DisplayName, "inventory size is 0")
 	}
 
-	cd.StandardInventory.Validate()
+	cs.StandardInventory.Validate()
 }
 
-func (cd *CharacterState) UnequipHeadwear() {
-	if cd.EquipedHeadwear == nil {
-		logz.Panicln(cd.DisplayName, "tried to unequip headwear, but equiped headwear is nil")
+func (cs *CharacterState) UnequipHeadwear() {
+	if cs.EquipedHeadwear == nil {
+		logz.Panicln(cs.DisplayName, "tried to unequip headwear, but equiped headwear is nil")
 	}
 
-	cd.EquipedHeadwear = nil
+	cs.EquipedHeadwear = nil
 }
 
-func (cd *CharacterState) UnequipFootwear() {
-	if cd.EquipedFootwear == nil {
-		logz.Panicln(cd.DisplayName, "tried to unequip footwear, but equiped footwear is nil")
+func (cs *CharacterState) UnequipFootwear() {
+	if cs.EquipedFootwear == nil {
+		logz.Panicln(cs.DisplayName, "tried to unequip footwear, but equiped footwear is nil")
 	}
 
-	cd.EquipedFootwear = nil
+	cs.EquipedFootwear = nil
 }
 
-func (cd *CharacterState) UnequipBodywear() {
-	if cd.EquipedBodywear == nil {
-		logz.Panicln(cd.DisplayName, "tried to unequip bodywear, but equiped bodywear is nil")
+func (cs *CharacterState) UnequipBodywear() {
+	if cs.EquipedBodywear == nil {
+		logz.Panicln(cs.DisplayName, "tried to unequip bodywear, but equiped bodywear is nil")
 	}
 
-	cd.EquipedBodywear = nil
+	cs.EquipedBodywear = nil
 }
 
-func (cd *CharacterState) UnequipAuxiliary() {
-	if cd.EquipedAuxiliary == nil {
-		logz.Panicln(cd.DisplayName, "tried to unequip auxiliary, but equiped auxiliary is nil")
+func (cs *CharacterState) UnequipAuxiliary() {
+	if cs.EquipedAuxiliary == nil {
+		logz.Panicln(cs.DisplayName, "tried to unequip auxiliary, but equiped auxiliary is nil")
 	}
 
-	cd.EquipedAuxiliary = nil
+	cs.EquipedAuxiliary = nil
 }
 
-func (cd *CharacterState) UnequipWeapon() {
-	if cd.EquipedWeapon == nil {
-		logz.Panicln(cd.DisplayName, "tried to unequip weapon, but equiped weapon is nil")
+func (cs *CharacterState) UnequipWeapon() {
+	if cs.EquipedWeapon == nil {
+		logz.Panicln(cs.DisplayName, "tried to unequip weapon, but equiped weapon is nil")
 	}
 
-	cd.EquipedWeapon = nil
-	// cd.Body.RemoveWeapon()
+	cs.EquipedWeapon = nil
+	// cs.Body.RemoveWeapon()
 }

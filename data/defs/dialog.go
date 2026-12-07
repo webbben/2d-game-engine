@@ -266,6 +266,9 @@ type ConditionContext interface {
 	GetPlayerSkillLevel(skillID SkillID) int
 	GetPlayerAttributeLevel(attrID AttributeID) int
 	GetOpinionOfPlayer() int
+	// GetNPCFollowerLeader returns the leader the npc in this dialog is following, or empty if they
+	// are not following anyone.
+	GetNPCFollowerLeader() id.CharacterStateID
 	// IsNPCOfferingSurrender reports whether the npc this dialog is with currently has a surrender
 	// offer on the table.
 	IsNPCOfferingSurrender() bool

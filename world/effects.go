@@ -269,6 +269,43 @@ func (e AcceptSurrenderEffect) Apply(ctx defs.WorldEffectContext) {
 	ctx.AcceptNPCSurrender(e.CharStateID)
 }
 
+// AssignFollowerEffect recruits an NPC as a follower of a leader (the player by default). Use it from a
+// dialog topic once the opinion/persuasion gate has been satisfied.
+type AssignFollowerEffect struct {
+	CharStateID   id.CharacterStateID // the follower; if left empty, assumed to be the NPC in a dialog
+	LeaderStateID id.CharacterStateID // if left empty, assumed to be the player
+}
+
+func (e AssignFollowerEffect) Apply(ctx defs.WorldEffectContext) {
+	if e.CharStateID == "" {
+		e.CharStateID = ctx.GetDialogNPC()
+		if e.CharStateID == "" {
+			logz.Println("AssignFollowerEffect", e)
+			logz.Panicln("AssignFollowerEffect", "CharStateID was empty, so we tried to get the current dialog NPC, but that came back as empty too. CharStateID should only be empty if being called from a dialog")
+		}
+	}
+	if e.LeaderStateID == "" {
+		e.LeaderStateID = id.PlayerStateID
+	}
+	ctx.AssignFollower(e.CharStateID, e.LeaderStateID)
+}
+
+// DismissFollowerEffect ends an NPC's follower assignment; the NPC returns to their schedule.
+type DismissFollowerEffect struct {
+	CharStateID id.CharacterStateID // if left empty, assumed to be the NPC in a dialog
+}
+
+func (e DismissFollowerEffect) Apply(ctx defs.WorldEffectContext) {
+	if e.CharStateID == "" {
+		e.CharStateID = ctx.GetDialogNPC()
+		if e.CharStateID == "" {
+			logz.Println("DismissFollowerEffect", e)
+			logz.Panicln("DismissFollowerEffect", "CharStateID was empty, so we tried to get the current dialog NPC, but that came back as empty too. CharStateID should only be empty if being called from a dialog")
+		}
+	}
+	ctx.DismissFollower(e.CharStateID)
+}
+
 type GainXPEffect struct {
 	SkillID defs.SkillID
 	XP      int

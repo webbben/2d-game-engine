@@ -32,6 +32,7 @@ const (
 	TaskGoto        defs.TaskID = "GOTO"
 	TaskRoute       defs.TaskID = "ROUTE"
 	TaskFollow      defs.TaskID = "FOLLOW"
+	TaskFollower    defs.TaskID = "FOLLOWER"
 	TaskFight       defs.TaskID = "FIGHT"
 	TaskFlee        defs.TaskID = "FLEE"
 	TaskSurrender   defs.TaskID = "SURRENDER"

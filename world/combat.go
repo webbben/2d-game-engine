@@ -14,6 +14,7 @@ import (
 	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
+	"github.com/webbben/2d-game-engine/world/npc"
 )
 
 // Combat sessions live here, on the World rather than on the ActiveMap, for two reasons: the player
@@ -155,6 +156,7 @@ func (w *World) StartCombat(initiator, target id.CharacterStateID, initiatorInte
 		session.FoundSide(target, targetIntent)
 		session.Validate()
 		w.combatSessions = append(w.combatSessions, &session)
+		w.joinFollowersOfCombatants(&session, initiator, target)
 		logz.Println("StartCombat", "new fight:", session.SessionID(),
 			"initiator:", initiator, "target:", target)
 		return &session
@@ -165,6 +167,7 @@ func (w *World) StartCombat(initiator, target id.CharacterStateID, initiatorInte
 		// hit starts a fight, and each later hit has to add its victim to that same fight.
 		initiatorSession.Join(target, opposingSide(initiatorSession, initiator), targetIntent)
 		initiatorSession.Validate()
+		w.joinFollowersOfCombatants(initiatorSession, initiator, target)
 		logz.Println("StartCombat", "target drawn into an existing fight:", target,
 			"session:", initiatorSession.SessionID())
 		return initiatorSession
@@ -174,6 +177,7 @@ func (w *World) StartCombat(initiator, target id.CharacterStateID, initiatorInte
 		// opposite whoever they came for.
 		targetSession.Join(initiator, opposingSide(targetSession, target), initiatorIntent)
 		targetSession.Validate()
+		w.joinFollowersOfCombatants(targetSession, initiator, target)
 		logz.Println("StartCombat", "initiator joined an existing fight:", initiator,
 			"session:", targetSession.SessionID())
 		return targetSession
@@ -186,6 +190,60 @@ func (w *World) StartCombat(initiator, target id.CharacterStateID, initiatorInte
 			"initiator:", initiator, "target:", target)
 		return nil
 	}
+}
+
+// joinFollowersOfCombatants brings any follower of the given combatants into the fight on their
+// leader's side, with IntentProtect, and starts a fight task so they actually defend them. This is
+// what makes recruited followers fight for the player without waiting to be attacked themselves.
+//
+// Only followers already in the active map join: a fight does not cross maps, and an off-map
+// follower catches up through its FollowerTask once the player moves. The helper is deliberately
+// non-recursive -- a follower joining doesn't pull in that follower's own followers.
+func (w *World) joinFollowersOfCombatants(session *combat.CombatSession, combatants ...id.CharacterStateID) {
+	for _, combatant := range combatants {
+		w.joinFollowersOfCombatant(session, combatant)
+	}
+}
+
+func (w *World) joinFollowersOfCombatant(session *combat.CombatSession, leaderID id.CharacterStateID) {
+	leaderSide, ok := session.SideOf(leaderID)
+	if !ok {
+		return
+	}
+
+	activeMap := w.GetActiveMapID()
+	for _, follower := range w.followersOf(leaderID) {
+		followerID := follower.ID()
+		if follower.Entity == nil || follower.Entity.IsDead() {
+			continue
+		}
+		if session.IsCombatant(followerID) {
+			continue
+		}
+		if follower.CharacterStateRef.CurrentMap != activeMap {
+			continue
+		}
+
+		var target *entity.Entity
+		for _, enemyID := range session.EnemiesOf(leaderID) {
+			if e := w.EntityFor(enemyID); e != nil {
+				target = e
+				break
+			}
+		}
+		if target == nil {
+			continue
+		}
+
+		session.Join(followerID, leaderSide, defs.IntentProtect)
+		follower.RunTask(defs.TaskDef{
+			TaskID:   npc.TaskFight,
+			Priority: npc.Emergency,
+			Params:   npc.FightTaskParams{TargetEntity: target},
+		}, follower)
+		logz.Println("StartCombat", "follower joined their leader's fight:", followerID, "leader:", leaderID)
+	}
+	session.Validate()
 }
 
 // opposingSide returns the side of a session that isn't the given combatant's side.

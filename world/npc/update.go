@@ -84,15 +84,25 @@ func (mgmt *TaskMGMT) Update(n *NPC) {
 		return
 	}
 
-	if current == nil {
-		// Nothing to chain into, no celebration owed, and no task that just finished. A taskless npc
-		// stays taskless until something assigns one.
+	// 3. a follower re-asserts its follow task before the schedule: this is what resumes following
+	//    after a fight/flee/surrender/celebration preempts it, and it keeps the schedule from walking
+	//    a recruited NPC off to work. The durable assignment lives on CharacterState.LeaderID. This
+	//    also recovers a follower that was left taskless by a rebuild which could not resolve the
+	//    leader's map yet.
+	if n.CharacterStateRef.LeaderID != "" {
+		n.BeginFollowingLeader()
 		return
 	}
 
-	// 3. otherwise, decide if the NPC should return to a scheduled task for the current hour, or resume a
-	//    task that was preempted earlier. The hourly schedule wins; a preempted task is only resumed for
-	//    NPCs that have no scheduled task for this hour.
+	if current == nil {
+		// Nothing to chain into, no celebration owed, no follower assignment, and no task that just
+		// finished. A taskless npc stays taskless until something assigns one.
+		return
+	}
+
+	// 4. otherwise, decide what to do next. Everyone else returns to the hourly schedule, or resumes a
+	//    task that was preempted earlier. The hourly schedule wins; a preempted task is only resumed
+	//    for NPCs that have no scheduled task for this hour.
 	hour := n.WorldCtx.GetCurrentGameTime().Hour
 	if taskDef, ok := mgmt.Schedule.Hourly[hour]; ok && taskDef.TaskID != "" {
 		mgmt.clearInterruptedTask()
@@ -112,6 +122,11 @@ func (mgmt *TaskMGMT) Update(n *NPC) {
 func (n *NPC) OnHourChange(hour int) {
 	// A corpse stays dead; don't put it back to work on the hour.
 	if n.Entity.IsDead() {
+		return
+	}
+	// A follower's schedule is suspended while they follow someone. The follower task survives the
+	// hour boundary, exactly like it survives task preemption and time lapse.
+	if n.CharacterStateRef.LeaderID != "" {
 		return
 	}
 	nextHourTask := n.Schedule.Hourly[hour]
@@ -211,7 +226,13 @@ func (mgmt *TaskMGMT) switchTask(t Task) bool {
 			return false
 		}
 		prevDef := mgmt.CurrentTask.GetDef()
-		mgmt.interruptedTask = &prevDef
+		// The follower task is a projection of CharacterState.LeaderID, not a task to resume. If it
+		// were recorded here, dismissing a follower on an hour with no schedule could fall through to
+		// "resume the preempted task" and start following again. It is always re-derived from the
+		// durable assignment instead.
+		if prevDef.TaskID != TaskFollower {
+			mgmt.interruptedTask = &prevDef
+		}
 		mgmt.CurrentTask.Finish(TaskResult{Status: ResultAborted, Reason: "preempted by " + string(t.GetID())})
 	}
 

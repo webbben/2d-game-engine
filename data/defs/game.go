@@ -109,6 +109,13 @@ type WorldEffectContext interface {
 	AddOpinionModifier(holder, subject id.CharacterStateID, mod OpinionModifier)
 	GetDialogNPC() id.CharacterStateID // if not in a dialog, returns empty string
 
+	// AssignFollower makes followerCharStateID follow leaderCharStateID from now on. The assignment is
+	// durable (CharacterState.LeaderID), so it survives map transitions, time lapses, and task
+	// preemption. It replaces any schedule the follower had.
+	AssignFollower(followerCharStateID id.CharacterStateID, leaderCharStateID id.CharacterStateID)
+	// DismissFollower ends a follower's assignment. Their schedule resumes normally.
+	DismissFollower(followerCharStateID id.CharacterStateID)
+
 	// InitiateCombat makes the given NPC start a fight against the given character (can be an NPC or the player).
 	// The initiator must be a current in-world NPC. Entity resolution happens inside the world; no entity pointers are exposed.
 	InitiateCombat(charStateID id.CharacterStateID, targetCharStateID id.CharacterStateID)

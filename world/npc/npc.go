@@ -38,6 +38,9 @@ type WorldContext interface {
 	ChangeMapOccupancyEvent(charStateID id.CharacterStateID, from, to id.MapID, toSpawn int)
 	GetPlayerPosition() model.Coords
 	GetCurrentGameTime() clock.GameTime
+	// IsActiveMapScenario reports whether the map the player is currently in is running a scripted
+	// scenario. Followers use this to avoid chasing a leader into a scenario's scripted cast.
+	IsActiveMapScenario() bool
 
 	// Combat. An NPC can't tell whether being attacked starts a new fight or pulls them into an
 	// existing one, so it hands that decision to the World rather than tracking fights itself.
@@ -633,6 +636,44 @@ func (n *NPC) SetupScheduledTaskForPlacement(gameTime clock.GameTime) id.MapID {
 	return startMap
 }
 
+// BeginFollowingLeader makes this NPC follow whoever its CharacterState.LeaderID names. It is the
+// single place the follower task is assigned, so every recovery path (world init, task-decision
+// loop, map transitions, dialog effects) converges here.
+//
+// If a higher-priority task is current (a fight, for example), the assignment is rejected by the
+// task manager and the follower resumes on the next task-decision pass after that task ends.
+func (n *NPC) BeginFollowingLeader() {
+	leaderID := n.CharacterStateRef.LeaderID
+	if leaderID == "" {
+		logz.Panicln("BeginFollowingLeader", "called with an empty LeaderID", n.WhoAmI())
+	}
+	if leaderID == n.ID() {
+		logz.Panicln("BeginFollowingLeader", "a character cannot follow themselves", n.WhoAmI())
+	}
+
+	if cur := n.getCurrentTask(); cur != nil && !cur.IsDone() {
+		if ft, ok := cur.(*FollowerTask); ok && ft.LeaderID == leaderID {
+			return
+		}
+	}
+
+	n.RunTask(defs.TaskDef{
+		TaskID:   TaskFollower,
+		Priority: Assign,
+		Params: FollowerTaskParams{
+			LeaderID: leaderID,
+		},
+	}, n)
+}
+
+// StopFollowingLeader clears the durable assignment. The running FollowerTask notices on its next
+// update (assignmentStillCurrent) and ends itself, so no task is finished across goroutines here.
+// A fight or other emergency task is left alone; when it ends the task-decision loop sees an empty
+// LeaderID and returns to the schedule.
+func (n *NPC) StopFollowingLeader() {
+	n.CharacterStateRef.LeaderID = ""
+}
+
 // gets the nearest open, unobstructed tile to the given position.
 // useful for trying to place an NPC somewhere, but handles moving around objects, collisions, or other NPCs.
 // tileDistLimit must not be 0.
@@ -716,6 +757,14 @@ func (n *NPC) OnAttacked(attackedBy *entity.Entity) {
 		return
 	}
 
+	// A follower never turns on their own leader in v1. Skip recording the hit as well as the combat
+	// response: recentAttackers feeds FightTask's target preference, so recording the leader there
+	// would make the follower favour them the next time a real fight starts.
+	if n.CharacterStateRef.LeaderID != "" && n.CharacterStateRef.LeaderID == attackedBy.ID() {
+		logz.Println("OnAttacked", "follower ignoring a hit from their leader", n.WhoAmI())
+		return
+	}
+
 	n.recordAttacker(attackedBy.ID())
 
 	n.respondToCombatant(attackedBy)
@@ -741,6 +790,13 @@ func (n *NPC) OnDrawnIntoCombat(into *entity.Entity) {
 // The param is the other combatant, who may or may not be an attacker -- OnAttacked and
 // OnDrawnIntoCombat are the two callers, and only the first means somebody hit us.
 func (n *NPC) respondToCombatant(opponent *entity.Entity) {
+	// Follower friendly-fire immunity (v1). This is also the OnDrawnIntoCombat path, so the guard
+	// lives here as well as in OnAttacked.
+	if n.CharacterStateRef.LeaderID != "" && n.CharacterStateRef.LeaderID == opponent.ID() {
+		logz.Println("respondToCombatant", "follower ignoring combat from their leader", n.WhoAmI())
+		return
+	}
+
 	n.WorldCtx.StartCombat(opponent.ID(), n.CharacterStateRef.ID, defs.IntentKill, defs.IntentSelfDefense)
 
 	// attacking an NPC mid-surrender backs out of the offer, and they go to fleeing.

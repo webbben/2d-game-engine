@@ -145,6 +145,57 @@ func (w *World) AssignTaskToNPC(charDefID id.CharacterDefID, taskDef defs.TaskDe
 	w.EventBus.Publish(pubsub.NPCAssignTask(id.CharacterStateID(charDefID), taskDef))
 }
 
+// AssignFollower records the durable follower assignment and starts the follower task. The follower
+// must be a regular in-world NPC; scenario temp characters are scripted and must not be recruited.
+func (w *World) AssignFollower(followerCharStateID, leaderCharStateID id.CharacterStateID) {
+	if followerCharStateID == "" {
+		logz.Panicln("AssignFollower", "follower char state ID was empty")
+	}
+	if leaderCharStateID == "" {
+		logz.Panicln("AssignFollower", "leader char state ID was empty")
+	}
+	if followerCharStateID == leaderCharStateID {
+		logz.Panicln("AssignFollower", "a character cannot follow themselves:", followerCharStateID)
+	}
+
+	leaderState, ok := w.Dataman.CharacterStates.Lookup(leaderCharStateID)
+	if !ok {
+		logz.Panicln("AssignFollower", "leader does not exist:", leaderCharStateID)
+	}
+	if leaderState.Dead {
+		logz.Panicln("AssignFollower", "leader is dead:", leaderCharStateID)
+	}
+
+	follower := w.getInWorldNPC(followerCharStateID)
+	if follower == nil {
+		logz.Panicln("AssignFollower", "follower is not a current in-world NPC:", followerCharStateID)
+	}
+	if follower.CharacterStateRef.Temp {
+		logz.Panicln("AssignFollower", "cannot recruit a temporary scenario NPC:", followerCharStateID)
+	}
+	if follower.Entity.IsDead() {
+		logz.Panicln("AssignFollower", "follower is dead:", followerCharStateID)
+	}
+
+	logz.Println("AssignFollower", follower.WhoAmI(), "now follows", leaderCharStateID)
+	follower.CharacterStateRef.LeaderID = leaderCharStateID
+	follower.BeginFollowingLeader()
+}
+
+// DismissFollower clears the durable assignment; the running follower task notices on its next update
+// and the NPC returns to its normal schedule.
+func (w *World) DismissFollower(followerCharStateID id.CharacterStateID) {
+	if followerCharStateID == "" {
+		logz.Panicln("DismissFollower", "follower char state ID was empty")
+	}
+	follower := w.getInWorldNPC(followerCharStateID)
+	if follower == nil {
+		logz.Panicln("DismissFollower", "follower is not a current in-world NPC:", followerCharStateID)
+	}
+	logz.Println("DismissFollower", follower.WhoAmI())
+	follower.StopFollowingLeader()
+}
+
 func (w *World) InitiateCombat(charStateID, targetCharStateID id.CharacterStateID) {
 	npcRef := w.getInWorldNPC(charStateID)
 	if npcRef == nil {
