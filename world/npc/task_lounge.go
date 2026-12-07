@@ -161,7 +161,7 @@ func (t *LoungeTask) SetupActiveState() {
 		x, y := closestChair.Pos()
 		res := closestChair.Activate(x, y, params)
 		if res.UpdateOccurred {
-			logz.Println("LoungeTask", "sitting in chair:", closestChair.ID, "npcID:", t.Owner.ID())
+			logz.Println("LoungeTask", "sitting in chair:", closestChair.ID, "charStateID:", t.Owner.ID())
 			t.isLounging = true
 			t.Owner.handleObjectUpdate(closestChair, res)
 			return

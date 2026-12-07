@@ -5,9 +5,9 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/config"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/imgutil/rendering"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/ui/box"
 	"github.com/webbben/2d-game-engine/ui/overlay"
 	"github.com/webbben/2d-game-engine/ui/text"
@@ -22,13 +22,30 @@ type SpeechBubble struct {
 	speechBubbleDuration time.Duration
 	speechBubbleCreation time.Time
 	showSpeechBubble     bool
+	fader                rendering.Fader
+	fading               bool // true once the bubble has started fading out
 }
+
+// speechBubbleFadeFactor is the per-frame exponential easing factor for fading the bubble in/out.
+// At 60fps, ~0.4s to go from fully transparent to fully opaque (or back).
+const speechBubbleFadeFactor = 0.12
 
 func (sb SpeechBubble) Done() bool {
 	if sb.speechBubbleCreation.IsZero() {
 		logz.Panic("speech bubble creation time is zero? was it not set or was the speech bubble not made with constructor?")
 	}
 	return time.Since(sb.speechBubbleCreation) > sb.speechBubbleDuration
+}
+
+// Update advances the speech bubble's fade animation, and reports whether the bubble has fully
+// faded out and should be removed from its entity.
+func (sb *SpeechBubble) Update() bool {
+	if !sb.fading && sb.Done() {
+		sb.fading = true
+		sb.fader.TargetScale = 0
+	}
+	sb.fader.Update()
+	return sb.fading && sb.fader.ReachedTarget()
 }
 
 type SpeechBubbleParams struct {
@@ -50,6 +67,9 @@ func NewSpeechBubble(s string, params SpeechBubbleParams) *SpeechBubble {
 		speechBubbleDuration: params.Duration,
 		speechBubbleCreation: time.Now(),
 	}
+	// start fully transparent and fade in
+	sb.fader = rendering.NewFader(0, speechBubbleFadeFactor)
+	sb.fader.TargetScale = 1
 
 	b := box.NewBox(params.BoxTileset, params.BoxTileOrigin)
 
@@ -77,9 +97,13 @@ func NewSpeechBubble(s string, params SpeechBubbleParams) *SpeechBubble {
 }
 
 func (sb *SpeechBubble) Draw(screen *ebiten.Image, x, y float64) {
-	rendering.DrawImage(screen, sb.speechBubbleImg, x, y, 0)
+	op := &ebiten.DrawImageOptions{}
+	sb.fader.SetDrawOps(op)
+	rendering.DrawImageWithOps(screen, sb.speechBubbleImg, x, y, 0, op)
 }
 
 func (sb *SpeechBubble) DrawOverlay(om *overlay.OverlayManager, x, y float64) {
-	om.AddOverlay(sb.speechBubbleImg, x, y)
+	op := &ebiten.DrawImageOptions{}
+	sb.fader.SetDrawOps(op)
+	om.AddOverlayWithOps(sb.speechBubbleImg, x, y, op)
 }

@@ -66,7 +66,7 @@ func (m *ActiveMap) GetValidMapPosition(n npc.NPC) model.Coords {
 		// and NPC schedules well enough that this could never happen.
 		// One theoretically possible one that comes to mind, though, is if there were a task like "go to tavern" in a big city. What if 50 NPCs all try to go to the same tavern?
 		// I guess, the logic for choosing a tavern would need to figure out what the maximum capacity of a given map is, and skip maps that are already too crowded.
-		logz.Println("GetValidMapPosition", m.MapID, "npcID:", n.ID())
+		logz.Println("GetValidMapPosition", m.MapID, "charStateID:", n.ID())
 		logz.Panicln("GetValidMapPosition", "no reachable positions found!")
 	}
 
@@ -91,13 +91,13 @@ func (mi *ActiveMap) FindObjectsAtPosition(c model.Coords) []*object.Object {
 	return objs
 }
 
-func (mi *ActiveMap) StartDialog(dialogProfileID defs.DialogProfileID, npcID string) {
+func (mi *ActiveMap) StartDialog(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID) {
 	if mi.dialogSession != nil {
 		logz.Panicln("StartDialog", "a dialog session was already active. make sure the previous dialog session was closed (made nil) before starting a new one.")
 	}
 
 	params := dialogv2.DialogSessionParams{
-		NPCID:         npcID,
+		CharStateID:   charStateID,
 		ProfileID:     dialogProfileID,
 		BoxTilesetSrc: "boxes/boxes.tsj", // TODO: move this to some params that are passed in? shouldn't be defined here in the engine
 		BoxOriginID:   16,

@@ -90,13 +90,14 @@ type DialogTopic struct {
 
 func (dt DialogTopic) Validate() {
 	if dt.ID == "" {
-		panic("id was empty")
+		logz.Panic("id was empty")
 	}
+	logz.Silent("DialogTopic", "validating:", dt.ID)
 	if dt.Prompt == "" {
-		panic("prompt was empty")
+		logz.Panic("prompt was empty")
 	}
 	if len(dt.Responses) == 0 {
-		panic("responses was empty")
+		logz.Panic("responses was empty")
 	}
 	for _, resp := range dt.Responses {
 		resp.Validate()
@@ -133,7 +134,7 @@ type DialogResponse struct {
 
 func (dr DialogResponse) Validate() {
 	if dr.Once && dr.ID == "" {
-		panic("responses marked as Once must have an ID")
+		logz.Panic("responses marked as Once must have an ID")
 	}
 	if dr.Text == "" {
 		// if text is empty, then this must be a grouper
@@ -141,27 +142,27 @@ func (dr DialogResponse) Validate() {
 			// the reason we don't allow a grouper with no conditions is, the logic flow would always go into it, even if the options below it were invalid.
 			// in such a case, it's possible for the logic flow to miss valid options that were outside of the first grouper is encountered, railroading the dialog into
 			// a bad direction.
-			panic("is this supposed to be a grouper? no text is set, but no conditions are set either.")
+			logz.Panic("is this supposed to be a grouper? no text is set, but no conditions are set either.")
 		}
 		if dr.NextResponse == nil && len(dr.NextResponseOptions) == 0 {
-			panic("is this supposed to be a grouper? no text is set, but no next responses are set either.")
+			logz.Panic("is this supposed to be a grouper? no text is set, but no next responses are set either.")
 		}
 	}
 	if dr.Goodbye {
 		if dr.NextResponse != nil {
-			panic("goodbye response has next response linked")
+			logz.Panic("goodbye response has next response linked")
 		}
 		if len(dr.NextResponseOptions) > 0 {
-			panic("goodbye response has next response options set")
+			logz.Panic("goodbye response has next response options set")
 		}
 		if len(dr.Replies) > 0 {
-			panic("goodbye response has replies defined. goodbye responses will automatically define a single 'goodbye' reply, so don't create one yourself.")
+			logz.Panic("goodbye response has replies defined. goodbye responses will automatically define a single 'goodbye' reply, so don't create one yourself.")
 		}
 	}
 	if dr.NextResponse != nil {
 		dr.NextResponse.Validate()
 		if len(dr.NextResponseOptions) > 0 {
-			panic("has next response, but also has next response options")
+			logz.Panic("has next response, but also has next response options")
 		}
 	} else {
 		for _, nr := range dr.NextResponseOptions {
@@ -269,6 +270,8 @@ type ConditionContext interface {
 	// offer on the table.
 	IsNPCOfferingSurrender() bool
 
+	PersuadeAttempt(Type PersuasionType, Arg any) bool
+
 	GetGameTime() clock.GameTime
 }
 
@@ -303,4 +306,15 @@ type DialogAction struct {
 	Type   DialogActionType
 	Scope  DialogActionResultScope // what the action's result should be applied to.
 	Params any                     // Params that are passed to the action's UI, modal, etc. You should be using an actual params struct defined for this Action type's UI.
+}
+
+// A PersuasionType defines a specific type of persuasion that can be used in dialog.
+// Persuasions in dialog represent an attempt at the player to persuade an NPC.
+// Persuasions are technically conditions in dialog, and are intended to return true if the persuasion attempt succeeds.
+// But, when the condition is checked, scripting tied to the persuasion system will also run, which could have real world effects involved.
+type PersuasionType string
+
+type PersuasionSystem interface {
+	// The player attempts to persuade an NPC. Arg is for passing any necessary contextual information (e.g. gold amount for a bribe)
+	PersuadeAttempt(target id.CharacterStateID, persuasionType PersuasionType, arg any) bool
 }

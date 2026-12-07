@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/entity"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
@@ -63,7 +64,7 @@ func NewSurrenderTask(targetEnt *entity.Entity, owner *NPC, def defs.TaskDef) *S
 // refused or the player just walked away -- there is no outcome payload on the event to check.
 func (t *SurrenderTask) Start() {
 	t.Owner.showSurrenderSpeechBubble()
-	t.subID = t.Owner.ID() + "_" + string(TaskSurrender) + "_sub"
+	t.subID = fmt.Sprintf("%s_%s_sub", t.Owner.ID(), TaskSurrender)
 	t.Owner.subscribeToEvent(t.subID, pubsub.EventDialogEnded, t.OnDialogEnd)
 	t.TaskBase.Start()
 }
@@ -84,11 +85,11 @@ func (t *SurrenderTask) OnDialogEnd(e defs.Event) {
 	// Only react to our own dialog closing. The event carries a profile id, but profiles are shared
 	// between npcs (legionary01 and legionary02 both use Q001_misc_guard), so a profile check alone
 	// would let an unrelated npc's dialog dismissal count as our offer being turned down.
-	npcID, ok := e.Data["npcID"].(string)
+	dialogCharStateID, ok := e.Data["charStateID"].(id.CharacterStateID)
 	if !ok {
-		logz.PanicCtx("SurrenderTask", "dialog ended event had no usable npcID key", e.Data, t.Owner.WhoAmI())
+		logz.PanicCtx("SurrenderTask", "dialog ended event had no usable charStateID key", e.Data, t.Owner.WhoAmI())
 	}
-	if npcID != t.Owner.ID() {
+	if dialogCharStateID != t.Owner.ID() {
 		return
 	}
 

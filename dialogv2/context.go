@@ -24,16 +24,18 @@ const (
 )
 
 type DialogContext struct {
-	Exit       bool // if set, the DialogSession will see it and apply it up there too, causing the dialog to end.
-	NPCID      string
-	Profile    *state.DialogProfileState
-	ProfileDef defs.DialogProfileDef
-	GameState  defs.GameDialogContext
-	eventBus   *pubsub.EventBus
-	dataman    *datamanager.DataManager
-	questman   *quest.QuestManager
-	opinion    int
-	culture    defs.CultureDef
+	Exit        bool // if set, the DialogSession will see it and apply it up there too, causing the dialog to end.
+	CharStateID id.CharacterStateID
+	Profile     *state.DialogProfileState
+	ProfileDef  defs.DialogProfileDef
+	// The embedded GameDialogContext supplies the WorldEffectContext and WorldInfoContext methods.
+	// They're promoted through this field, so there are no per-method delegation stubs here.
+	defs.GameDialogContext
+	eventBus *pubsub.EventBus
+	dataman  *datamanager.DataManager
+	questman *quest.QuestManager
+	opinion  int
+	culture  defs.CultureDef
 
 	retiredTopics   map[defs.TopicID]bool // topics that have been retired and are no longer able to be shown
 	seenTopics      map[defs.TopicID]bool // topics the player has already discussed before (with this NPC)
@@ -41,29 +43,34 @@ type DialogContext struct {
 	seenResponses   map[string]bool
 }
 
-func NewDialogContext(npcID string, profile *state.DialogProfileState, profDef defs.DialogProfileDef, gameState defs.GameDialogContext, eventBus *pubsub.EventBus, dataman *datamanager.DataManager, questman *quest.QuestManager) DialogContext {
-	// just confirming dialog context implements the necessary interfaces
-	_ = append([]defs.ConditionContext{}, &DialogContext{})
+// DialogContext satisfies the dialog condition context, as well as the full game dialog context
+// (the latter via the embedded GameState interface).
+var (
+	_ defs.ConditionContext  = &DialogContext{}
+	_ defs.GameDialogContext = &DialogContext{}
+)
+
+func NewDialogContext(charStateID id.CharacterStateID, profile *state.DialogProfileState, profDef defs.DialogProfileDef, gameState defs.GameDialogContext, eventBus *pubsub.EventBus, dataman *datamanager.DataManager, questman *quest.QuestManager) DialogContext {
 	if profile == nil {
 		panic("profile was nil")
 	}
 	if gameState == nil {
 		panic("gameState was nil")
 	}
-	if npcID == "" {
-		panic("npc ID was empty")
+	if charStateID == "" {
+		panic("charStateID was empty")
 	}
 	if dataman == nil {
 		panic("dataman was nil")
 	}
 	ds := DialogContext{
-		NPCID:      npcID,
-		Profile:    profile,
-		ProfileDef: profDef,
-		GameState:  gameState,
-		eventBus:   eventBus,
-		dataman:    dataman,
-		questman:   questman,
+		CharStateID:       charStateID,
+		Profile:           profile,
+		ProfileDef:        profDef,
+		GameDialogContext: gameState,
+		eventBus:          eventBus,
+		dataman:           dataman,
+		questman:          questman,
 	}
 	ds.seenTopics = make(map[defs.TopicID]bool)
 	ds.knowledgeTopics = make(map[defs.TopicID]bool)
@@ -177,10 +184,6 @@ func (ctx DialogContext) HasSeenResponse(id string) bool {
 	return exists
 }
 
-func (ctx *DialogContext) GetNPCID() string {
-	return ctx.NPCID
-}
-
 func (ctx DialogContext) GetCharacterDef(id id.CharacterDefID) defs.CharacterDef {
 	return ctx.dataman.CharacterDefs.Get(id)
 }
@@ -194,10 +197,6 @@ func (ctx DialogContext) GetNPCDialogProfileID() defs.DialogProfileID {
 	return ctx.Profile.ProfileID
 }
 
-func (ctx DialogContext) GetActiveMapDef() defs.MapDef {
-	return ctx.GameState.GetActiveMapDef()
-}
-
 func (ctx DialogContext) RecordMiscDialogMemory(key string) {
 	ctx.Profile.Memory[key] = true
 }
@@ -207,7 +206,7 @@ func (ctx DialogContext) RecordTimedMemory(memoryKey string, hours int) {
 	if ctx.Profile.TimedMemory == nil {
 		ctx.Profile.TimedMemory = map[string]string{}
 	}
-	now := ctx.GameState.GetCurrentGameTime()
+	now := ctx.GetCurrentGameTime()
 	expiry := now
 	expiry.AddTime(hours)
 	ctx.Profile.TimedMemory[memoryKey] = string(expiry.GetTimestamp())
@@ -225,7 +224,7 @@ func (ctx DialogContext) HasMemory(key string) bool {
 		return false
 	}
 	expiry := clock.TimestampToGameTime(clock.GameTimestamp(expiryStr))
-	now := ctx.GameState.GetCurrentGameTime()
+	now := ctx.GetCurrentGameTime()
 	if !now.IsAfter(expiry) {
 		return true
 	}
@@ -240,21 +239,13 @@ func (ctx DialogContext) GetCharacterSocialRank(id id.CharacterStateID) defs.Soc
 }
 
 func (ctx DialogContext) GetNPCCharStateID() id.CharacterStateID {
-	return id.CharacterStateID(ctx.NPCID)
+	return ctx.CharStateID
 }
 
 // IsNPCOfferingSurrender asks about the npc this dialog is actually with, rather than some ambient
 // state, so a surrender offer can't leak into an unrelated conversation.
 func (ctx DialogContext) IsNPCOfferingSurrender() bool {
-	return ctx.GameState.HasNPCSurrenderOffer(id.CharacterStateID(ctx.NPCID))
-}
-
-func (ctx DialogContext) HasNPCSurrenderOffer(charStateID id.CharacterStateID) bool {
-	return ctx.GameState.HasNPCSurrenderOffer(charStateID)
-}
-
-func (ctx DialogContext) AcceptNPCSurrender(charStateID id.CharacterStateID) {
-	ctx.GameState.AcceptNPCSurrender(charStateID)
+	return ctx.HasNPCSurrenderOffer(ctx.CharStateID)
 }
 
 func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.RoleID) bool {
@@ -276,54 +267,10 @@ func (ctx DialogContext) PlayerHasKnowledge(topicID defs.TopicID) bool {
 	return playerCharState.Knowledge[topicID]
 }
 
-// WorldEffectContext functions
-
-func (ctx *DialogContext) BroadcastEvent(e defs.Event) {
-	ctx.GameState.BroadcastEvent(e)
-}
-
-func (ctx *DialogContext) AddGold(amount int) {
-	ctx.GameState.AddGold(amount)
-}
-
-func (ctx *DialogContext) RemoveGold(amount int) {
-	ctx.GameState.RemoveGold(amount)
-}
-
-func (ctx DialogContext) GetCurrentGameTime() clock.GameTime {
-	return ctx.GameState.GetCurrentGameTime()
-}
-
-func (ctx DialogContext) AddItem(itemID defs.ItemID, quantity int) {
-	ctx.GameState.AddItem(itemID, quantity)
-}
-
-func (ctx DialogContext) RemoveItem(itemID defs.ItemID, quantity int) {
-	ctx.GameState.RemoveItem(itemID, quantity)
-}
-
-func (ctx DialogContext) AddRole(roleID defs.RoleID) {
-	ctx.GameState.AddRole(roleID)
-}
-
-func (ctx DialogContext) RemoveRole(roleID defs.RoleID) {
-	ctx.GameState.RemoveRole(roleID)
-}
-
-func (ctx DialogContext) AssignTaskToNPC(id id.CharacterDefID, taskDef defs.TaskDef, requireListener bool) {
-	ctx.GameState.AssignTaskToNPC(id, taskDef, requireListener)
-}
-
-func (ctx DialogContext) QueueScenario(scnID defs.ScenarioID) {
-	ctx.GameState.QueueScenario(scnID)
-}
-
-func (ctx DialogContext) UnlockMapLock(mapID id.MapID, lockID string) {
-	ctx.GameState.UnlockMapLock(mapID, lockID)
-}
-
-func (ctx DialogContext) TravelToMap(mapID id.MapID, spawnIndex int, hours int) {
-	ctx.GameState.TravelToMap(mapID, spawnIndex, hours)
+// GetDialogNPC overrides the promoted WorldEffectContext method: the "dialog NPC" is whoever this
+// conversation is with, not whatever the active map happens to consider current.
+func (ctx DialogContext) GetDialogNPC() id.CharacterStateID {
+	return ctx.CharStateID
 }
 
 func (ctx DialogContext) PlayerHasItem(itemID defs.ItemID) bool {
@@ -352,12 +299,8 @@ func (ctx DialogContext) GetPlayerAttributeLevel(attrID defs.AttributeID) int {
 	return attrs[attrID]
 }
 
-func (ctx DialogContext) SetMapLock(mapID id.MapID, lockID string, lockLevel int) {
-	ctx.GameState.SetMapLock(mapID, lockID, lockLevel)
-}
-
 func (ctx DialogContext) GetNPCClassDef() defs.ClassDef {
-	charState := ctx.dataman.CharacterStates.Get(id.CharacterStateID(ctx.NPCID))
+	charState := ctx.dataman.CharacterStates.Get(ctx.CharStateID)
 	characterDef := ctx.dataman.CharacterDefs.Get(charState.DefID)
 	classDef := ctx.dataman.ClassDefs.Get(characterDef.ClassDefID)
 	return classDef
@@ -367,22 +310,13 @@ func (ctx DialogContext) GetOpinionOfPlayer() int {
 	return ctx.opinion
 }
 
-func (ctx DialogContext) AddOpinionModifier(holder, subject id.CharacterStateID, mod defs.OpinionModifier) {
-	characterstate.AddOpinionModifier(holder, subject, mod, ctx.dataman)
-}
-
-func (ctx DialogContext) GetDialogNPC() id.CharacterStateID {
-	return id.CharacterStateID(ctx.NPCID)
-}
-
-func (ctx DialogContext) InitiateCombat(charStateID, targetCharStateID id.CharacterStateID) {
-	ctx.GameState.InitiateCombat(charStateID, targetCharStateID)
-}
-
-func (ctx DialogContext) DropItemOnGround(itemID defs.ItemID, quantity int, durability float64) {
-	ctx.GameState.DropItemOnGround(itemID, quantity, durability)
-}
-
 func (ctx DialogContext) GetGameTime() clock.GameTime {
-	return ctx.GameState.GetCurrentGameTime()
+	return ctx.GetCurrentGameTime()
+}
+
+func (ctx DialogContext) PersuadeAttempt(persuadeType defs.PersuasionType, arg any) bool {
+	persuasionSys := ctx.dataman.PersuasionSystem
+	utils.PanicAssert(persuasionSys != nil, "persuasion system was nil")
+	target := ctx.GetDialogNPC()
+	return persuasionSys.PersuadeAttempt(target, persuadeType, arg)
 }

@@ -333,3 +333,17 @@ func (c ConditionTime) IsMet(ctx defs.ConditionContext) bool {
 	}
 	return gt.Hour == c.Hour
 }
+
+// ConditionPersuadeAttempt is for performing a persuasion attempt in dialog. The condition is evaluated as "true"
+// if the persuasion attempt succeeds. The persuasion system (defined by the game project) is expected to handle enacting
+// the world effects related to the success of the persuasion attempt (e.g. increasing opinion, changing gold between characters, etc).
+// This is just a way to plug into and execute that system and get the result, for the purpose of controlling dialog flow related to the outcome.
+type ConditionPersuadeAttempt struct {
+	Type defs.PersuasionType
+	// argument to be passed along with the persuasion attempt (e.g. gold amount for a bribe)
+	Arg any
+}
+
+func (c ConditionPersuadeAttempt) IsMet(ctx defs.ConditionContext) bool {
+	return ctx.PersuadeAttempt(c.Type, c.Arg)
+}

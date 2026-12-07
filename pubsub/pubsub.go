@@ -7,18 +7,19 @@ import (
 	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
 )
 
-func NpcAssignTaskType(npcID string) defs.EventType {
-	return defs.EventType(fmt.Sprintf("NPC:%s:assign_task", npcID))
+func NpcAssignTaskType(charStateID id.CharacterStateID) defs.EventType {
+	return defs.EventType(fmt.Sprintf("NPC:%s:assign_task", charStateID))
 }
 
 // NPCAssignTask returns an event definition for assigning a task to an NPC
-func NPCAssignTask(npcID string, taskDef defs.TaskDef) defs.Event {
+func NPCAssignTask(charStateID id.CharacterStateID, taskDef defs.TaskDef) defs.Event {
 	return defs.Event{
-		Type: NpcAssignTaskType(npcID),
+		Type: NpcAssignTaskType(charStateID),
 		Data: map[string]any{
 			"taskDef": taskDef,
 		},
@@ -96,12 +97,12 @@ func (eb *EventBus) SubscribeAll(subscriberID string, fn func(defs.Event)) {
 // TODO: are we unsubscribing from these? or do we need to? I guess we'd only need to unsubscribe if:
 // A) the task is for activeMap only (so, when an NPC leaves active map)
 // B) the NPC died
-func (eb *EventBus) SubscribeToNPCEvents(subscriberID string, npcID string, fn func(defs.Event)) {
-	if npcID == "" {
-		panic("npcID is empty")
+func (eb *EventBus) SubscribeToNPCEvents(subscriberID string, charStateID id.CharacterStateID, fn func(defs.Event)) {
+	if charStateID == "" {
+		panic("charStateID is empty")
 	}
-	subID := fmt.Sprintf("%s_%s_%s", subscriberID, npcID, "assign_task")
-	eb.Subscribe(subID, NpcAssignTaskType(npcID), fn)
+	subID := fmt.Sprintf("%s_%s_%s", subscriberID, charStateID, "assign_task")
+	eb.Subscribe(subID, NpcAssignTaskType(charStateID), fn)
 }
 
 // Publish handles enqueing an event to be published on the next update tick.

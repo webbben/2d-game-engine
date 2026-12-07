@@ -80,7 +80,7 @@ type ActiveMapContext interface {
 	GetLightIntensity(pos model.Coords) float32
 	IsLineOfSightBlocked(from, to model.Coords) bool
 
-	StartDialog(dialogProfileID defs.DialogProfileID, npcID string)
+	StartDialog(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID)
 
 	GetPathfindingSnapshot() [][]int
 }
@@ -350,8 +350,8 @@ func (n NPC) WhoAmI() string {
 	return fmt.Sprintf("{[%s] '%s' map=%s, taskID=%s}", n.ID(), n.DisplayName(), n.CharacterStateRef.CurrentMap, taskID)
 }
 
-func (n NPC) ID() string {
-	return string(n.Entity.ID())
+func (n NPC) ID() id.CharacterStateID {
+	return n.Entity.ID()
 }
 
 func (n NPC) DisplayName() string {
@@ -470,24 +470,24 @@ func NewNPC(params NPCParams, dataman *datamanager.DataManager, audioMgr *audio.
 		visibleEntities:          make(map[id.CharacterStateID]VisibleEntityInfo),
 	}
 
-	n.eventBus.SubscribeToNPCEvents(n.ID(), n.ID(), n.OnEvent)
+	n.eventBus.SubscribeToNPCEvents(string(n.ID()), n.ID(), n.OnEvent)
 
 	return &n
 }
 
 func (n *NPC) OnEvent(e defs.Event) {
-	logz.Println(n.ID(), "received event:", e)
+	logz.Println(string(n.ID()), "received event:", e)
 	assignTask := pubsub.NpcAssignTaskType(n.ID())
 	switch e.Type {
 	case assignTask:
 		taskDefData, exists := e.Data["taskDef"]
 		if !exists {
-			logz.Println(n.ID(), "recieved assign task event, but data was missing expected key")
+			logz.Println(string(n.ID()), "recieved assign task event, but data was missing expected key")
 			logz.Panicln("NPC", "recieved assign task event, but data was missing expected key")
 		}
 		taskDef, ok := taskDefData.(defs.TaskDef)
 		if !ok {
-			logz.Println(n.ID(), "failed to type event data as taskDef")
+			logz.Println(string(n.ID()), "failed to type event data as taskDef")
 			logz.Panicln("NPC", "failed to type event data as taskDef")
 		}
 		n.RunTask(taskDef, n)

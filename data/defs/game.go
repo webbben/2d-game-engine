@@ -41,6 +41,8 @@ type GameContext interface {
 	GameScreenContext
 
 	ActiveMapContext
+
+	ExecuteCommand(commandString string) (output []string, success bool)
 }
 
 type DataContext interface {
@@ -99,6 +101,7 @@ type WorldEffectContext interface {
 	DropItemOnGround(itemID ItemID, quantity int, durability float64)
 	AddRole(roleID RoleID)
 	RemoveRole(roleID RoleID)
+	GainXP(skillID SkillID, xp int)
 
 	// NPCs
 
@@ -164,7 +167,7 @@ type GameScreenContext interface {
 }
 
 type ActiveMapContext interface {
-	StartDialogSession(dialogProfileID DialogProfileID, npcID string)
+	StartDialogSession(dialogProfileID DialogProfileID, charStateID id.CharacterStateID)
 	StartBookSession(bookID id.BookID)
 	TogglePlayerMenu()
 

@@ -12,6 +12,7 @@ import (
 )
 
 type DataManager struct {
+	PersuasionSystem  defs.PersuasionSystem
 	CombatSystemCalc  defs.CombatSystemCalc
 	StealthSystemCalc defs.StealthSystemCalc
 	LevelSysParams    *defs.LevelSystemParameters
@@ -173,6 +174,10 @@ func (dataman *DataManager) LoadCombatSys(combatSys defs.CombatSystemCalc) {
 
 func (dataman *DataManager) LoadStealthSys(stealthSys defs.StealthSystemCalc) {
 	dataman.StealthSystemCalc = stealthSys
+}
+
+func (dataman *DataManager) LoadPersuasionSys(persuasionSys defs.PersuasionSystem) {
+	dataman.PersuasionSystem = persuasionSys
 }
 
 func (dataman *DataManager) RemoveCharacterState(id id.CharacterStateID) {

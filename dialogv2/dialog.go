@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"image/color"
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
@@ -139,7 +141,7 @@ func ConditionsMet(conditions []defs.DialogCondition, ctx defs.ConditionContext)
 
 type DialogSessionParams struct {
 	ShowCharInfo  bool
-	NPCID         string
+	CharStateID   id.CharacterStateID
 	ProfileID     defs.DialogProfileID
 	BoxTilesetSrc string
 	BoxOriginID   int
@@ -162,7 +164,7 @@ func NewDialogSession(
 	profileDef := dataman.DialogProfiles.Get(params.ProfileID)
 	profileState := dataman.DialogProfileStates.Get(params.ProfileID)
 
-	ctx := NewDialogContext(params.NPCID, profileState, *profileDef, gameCtx, eventBus, dataman, questman)
+	ctx := NewDialogContext(params.CharStateID, profileState, *profileDef, gameCtx, eventBus, dataman, questman)
 	ds := DialogSession{
 		showCharInfo: params.ShowCharInfo,
 		scrMgr:       scrMgr,
@@ -186,10 +188,10 @@ func NewDialogSession(
 		Type: pubsub.EventDialogStarted,
 		Data: map[string]any{
 			"profileID": ds.ProfileDef.ProfileID,
-			// npcID is here because profileID alone isn't a unique identifier: dialog profiles are shared
+			// charStateID is here because profileID alone isn't a unique identifier: dialog profiles are shared
 			// between npcs (legionary01 and legionary02 both use Q001_misc_guard), so a consumer that needs
 			// to know which npc a dialog belongs to has to be told directly.
-			"npcID": ds.Ctx.NPCID,
+			"charStateID": ds.Ctx.CharStateID,
 		},
 	})
 
@@ -200,8 +202,8 @@ func validateParams(params DialogSessionParams, eventBus *pubsub.EventBus, datam
 	if params.ProfileID == "" {
 		panic("profile ID was empty")
 	}
-	if params.NPCID == "" {
-		panic("npcID was empty")
+	if params.CharStateID == "" {
+		panic("charStateID was empty")
 	}
 	if params.BoxTilesetSrc == "" {
 		panic("box tileset src is empty")
@@ -235,7 +237,7 @@ func (ds *DialogSession) dialogSetup(params DialogSessionParams) {
 	b := box.NewBox(params.BoxTilesetSrc, params.BoxOriginID)
 	ds.boxSrc = b
 
-	npcState := ds.dataman.CharacterStates.Get(id.CharacterStateID(params.NPCID))
+	npcState := ds.dataman.CharacterStates.Get(params.CharStateID)
 	npcName := npcState.DisplayName
 
 	ds.nameTitle = box.NewBoxTitle(params.BoxTilesetSrc, 111, npcName, config.DefaultTitleFont)
@@ -248,12 +250,8 @@ func (ds *DialogSession) dialogSetup(params DialogSessionParams) {
 	npcDef := ds.dataman.CharacterDefs.Get(npcState.DefID)
 	cultureDef := ds.dataman.CultureDefs.Get(npcDef.CultureID)
 	ds.Ctx.culture = cultureDef
-	playerState := ds.dataman.CharacterStates.Get(id.PlayerStateID)
-	currentTime := ds.Ctx.GetCurrentGameTime()
-	// TODO: add some kind of hover window to show the specific opinion modifiers
-	// Also, if anything during dialog can cause a new opinion modifier, we need to recalculate this
-	ds.opinionMods, ds.Ctx.opinion = characterstate.CalculateOpinion(npcState, playerState, currentTime, ds.dataman)
-	ds.buildOpinionHoverBox()
+
+	ds.refreshOpinion()
 
 	lwParams := config.LineWriterParams{
 		LineWidthPx:           textBoxWidth - tileSize,
@@ -268,13 +266,31 @@ func (ds *DialogSession) dialogSetup(params DialogSessionParams) {
 }
 
 func (ds *DialogSession) refreshOpinion() {
-	if !ds.showCharInfo {
-		return
-	}
-	npcState := ds.dataman.CharacterStates.Get(id.CharacterStateID(ds.Ctx.NPCID))
+	npcState := ds.dataman.CharacterStates.Get(ds.Ctx.CharStateID)
 	playerState := ds.dataman.CharacterStates.Get(id.PlayerStateID)
 	currentTime := ds.Ctx.GetCurrentGameTime()
 	ds.opinionMods, ds.Ctx.opinion = characterstate.CalculateOpinion(npcState, playerState, currentTime, ds.dataman)
+
+	// combine opinion mods so that mods of the same reason are grouped together.
+	opinionModsUniq := make(map[string]int)
+	for _, mod := range ds.opinionMods {
+		opinionModsUniq[mod.Reason] += mod.Mod
+	}
+	ds.opinionMods = []defs.OpinionModifier{}
+	for reason, mod := range opinionModsUniq {
+		ds.opinionMods = append(ds.opinionMods, defs.OpinionModifier{
+			Mod:    mod,
+			Reason: reason,
+		})
+	}
+
+	slices.SortFunc(ds.opinionMods, func(a, b defs.OpinionModifier) int {
+		if a.Mod != b.Mod {
+			return b.Mod - a.Mod
+		}
+		return strings.Compare(a.Reason, b.Reason)
+	})
+
 	ds.buildOpinionHoverBox()
 	ds.opinionHoverRect = nil // this will get recalculated when Draw is called next
 }
@@ -706,7 +722,7 @@ func (ds *DialogSession) setResponseText(s string) {
 	ds.LineWriter.Clear()
 
 	// fill in any dialog variables
-	s = InsertDialogVariables(s, ds.Ctx.GameState.GetPlayerInfo(), ds.dataman)
+	s = InsertDialogVariables(s, ds.Ctx.GetPlayerInfo(), ds.dataman)
 
 	ds.LineWriter.SetSourceText(s)
 }
@@ -788,8 +804,8 @@ func (ds *DialogSession) End() {
 		Data: map[string]any{
 			"profileID": ds.ProfileDef.ProfileID,
 			// see the note on EventDialogStarted: profiles are shared between npcs, so consumers that
-			// care which dialog closed need the npc id too.
-			"npcID": ds.Ctx.NPCID,
+			// care which dialog closed need the character state id too.
+			"charStateID": ds.Ctx.CharStateID,
 		},
 	})
 }

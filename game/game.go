@@ -7,6 +7,7 @@ import (
 
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/clock"
+	"github.com/webbben/2d-game-engine/command"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
@@ -40,6 +41,11 @@ type Game struct {
 
 	TransitionManager TransitionManager
 
+	// World is the single implementation of the world-effect and world-info contracts. Game embeds
+	// that context so those methods are promoted straight from World instead of being re-stubbed
+	// here; it's bound to World in InitializeGameWorld, once the World exists.
+	defs.GameDialogContext
+
 	World *world.World
 
 	GlobalKeyBindings map[ebiten.Key]func(g *Game) // global keybindings. mainly for testing purposes.
@@ -62,6 +68,8 @@ type Game struct {
 	AudioManager  *audio.AudioManager
 	QuestManager  *quest.QuestManager
 	ScreenManager *screen.ScreenManager
+
+	CommandRegistry *command.CommandRegistry
 }
 
 func ShowFullDebugReport() {
@@ -142,6 +150,8 @@ func NewGame() *Game {
 	// same WorldEffectContext functions, since all of those funnel into the overarching GameContext anyway... right?
 	g.QuestManager = quest.NewQuestManager(g.EventBus, &g)
 
+	g.CommandRegistry = command.NewCommandRegistry(&g)
+
 	return &g
 }
 
@@ -182,6 +192,9 @@ func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOp
 			AssignGuardPosts: ops.AssignGuardPosts,
 		},
 	)
+	// Bind the embedded world-effect/world-info context now that the World exists. Before this point,
+	// only pre-world-safe methods (BroadcastEvent, GetMapID, and the screen context) may be called.
+	g.GameDialogContext = g.World
 	debug.StopTimer("InitializeGameWorld", false)
 	debug.ShowAllReports()
 }

@@ -83,7 +83,7 @@ func (t *GotoTask) Start() {
 	}
 	actualGoal, me := t.Owner.Entity.GoToPos(t.goalPos, true)
 	if !me.Success {
-		logz.Println(t.Owner.ID(), "goto task: failed to call GoToPos:", me)
+		logz.Println(string(t.Owner.ID()), "goto task: failed to call GoToPos:", me)
 		t.Owner.Wait(time.Second)
 		return
 	}
@@ -97,7 +97,7 @@ func (t *GotoTask) Start() {
 		panic("started goto, but target path is empty")
 	}
 	t.unknownCollision = 0
-	logz.Println(t.Owner.ID(), "GotoTask started")
+	logz.Println(string(t.Owner.ID()), "GotoTask started")
 }
 
 func (t *GotoTask) Update() {
@@ -156,7 +156,7 @@ func (t *GotoTask) Update() {
 				t.shortArrivals++
 
 				ent := t.Owner.Entity
-				logz.Println(t.Owner.ID(), "goto task: out of path short of goal.",
+				logz.Println(string(t.Owner.ID()), "goto task: out of path short of goal.",
 					"cur pos:", ent.TilePos(), "goal:", t.goalPos, "lastMoveErr:", ent.Movement.LastMoveError.String(), "lastNudge:", ent.Movement.LastNudgedTick)
 
 				if t.shortArrivals >= maxShortArrivals {

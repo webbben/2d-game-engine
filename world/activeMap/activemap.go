@@ -508,7 +508,7 @@ func (mi *ActiveMap) AddNPCToMap(n *npc.NPC, startPos model.Coords) {
 	}
 
 	if mi.IsTileCollision(startPos) {
-		logz.Println("AddNPCToMap", mi.MapID, "npcID:", n.ID(), "startPos:", startPos)
+		logz.Println("AddNPCToMap", mi.MapID, "charStateID:", n.ID(), "startPos:", startPos)
 		logz.Panicln("AddNPCToMap", "NPC added to map on colliding tile")
 	}
 

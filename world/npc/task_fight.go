@@ -521,7 +521,7 @@ func (t *FightTask) startFollowing() {
 	if !t.ChildDone() {
 		logz.Panicf("follow subtask appears to already be active. It should've ended (or not started yet) before Start was called.")
 	}
-	logz.Println(t.Owner.ID(), "start follow")
+	logz.Println(string(t.Owner.ID()), "start follow")
 
 	// not allowed to shield while moving
 	t.dropShield()
@@ -541,7 +541,7 @@ func (t *FightTask) stopFollowing() {
 	if !t.HasChild() || t.ChildDone() {
 		logz.Panic("trying to stop following, but the follow child is not active")
 	}
-	logz.Println(t.Owner.ID(), "stop follow")
+	logz.Println(string(t.Owner.ID()), "stop follow")
 	t.EndChild()
 	t.status = fightStatusIdle
 }
@@ -550,7 +550,7 @@ func (t *FightTask) startCombat() {
 	if t.status != fightStatusIdle {
 		panic("fight status should be idle before trying to start combat")
 	}
-	logz.Println(t.Owner.ID(), "start combat")
+	logz.Println(string(t.Owner.ID()), "start combat")
 	// nothing to really do here except flip the switch on combat status
 	t.status = fightStatusCombat
 	// reset approach flags
@@ -702,7 +702,7 @@ func (t *FightTask) handleCombat() {
 	// approach logic lined us up wrong (or something else moved us out of range). surface it
 	// instead of whiffing silently.
 	if !t.Owner.Entity.TargetInMeleeReach(t.targetEntity) {
-		logz.PanicCtx(t.Owner.ID(), "handleCombat: believed in striking range, but attack would miss",
+		logz.PanicCtx(string(t.Owner.ID()), "handleCombat: believed in striking range, but attack would miss",
 			"myPos:", t.Owner.Entity.TilePos(), "targetPos:", t.targetEntity.TilePos(), "target rect:", t.targetEntity.CollisionRect())
 	}
 

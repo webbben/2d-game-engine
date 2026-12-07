@@ -268,3 +268,12 @@ func (e AcceptSurrenderEffect) Apply(ctx defs.WorldEffectContext) {
 	}
 	ctx.AcceptNPCSurrender(e.CharStateID)
 }
+
+type GainXPEffect struct {
+	SkillID defs.SkillID
+	XP      int
+}
+
+func (e GainXPEffect) Apply(ctx defs.WorldEffectContext) {
+	ctx.GainXP(e.SkillID, e.XP)
+}

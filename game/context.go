@@ -21,15 +21,10 @@ func (g *Game) PlacePlayerInMap(mapID id.MapID, x, y float64, doTransition bool)
 	g.World.EnterMapAtPosition(mapID, x, y, doTransition)
 }
 
-func (g *Game) GetPlayerInfo() defs.PlayerInfo {
-	g.requireWorld()
-	return g.World.Player.GetPlayerInfo()
-}
-
 // StartDialogSession starts a dialog session with the given dialog profile ID
-func (g *Game) StartDialogSession(dialogProfileID defs.DialogProfileID, npcID string) {
-	if npcID == "" {
-		panic("npcID was empty")
+func (g *Game) StartDialogSession(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID) {
+	if charStateID == "" {
+		panic("charStateID was empty")
 	}
 	if g.World == nil {
 		panic("world was nil")
@@ -38,12 +33,12 @@ func (g *Game) StartDialogSession(dialogProfileID defs.DialogProfileID, npcID st
 		panic("active map was nil. we need to be in an active map before starting a dialog")
 	}
 
-	g.World.ActiveMap.StartDialog(dialogProfileID, npcID)
+	g.World.ActiveMap.StartDialog(dialogProfileID, charStateID)
 }
 
+// BroadcastEvent is hand-written rather than promoted from the embedded World context because events
+// are legitimately used outside the world too (e.g. menus), before the World exists.
 func (g *Game) BroadcastEvent(e defs.Event) {
-	// TODO: this is technically part of WorldEffectContext... should we use the World function?
-	// Technically events could be used outside of the world, so no real reason to limit it to only being a world effect.
 	g.EventBus.Publish(e)
 }
 
@@ -51,6 +46,8 @@ func (g *Game) SetGameTime(gt clock.GameTime) {
 	g.World.Clock.SetGameTime(gt)
 }
 
+// GetMapID is hand-written rather than promoted from the embedded World context so it stays safe to
+// call before the world exists (returning "").
 func (g *Game) GetMapID() id.MapID {
 	if g.World == nil {
 		return ""
@@ -59,20 +56,6 @@ func (g *Game) GetMapID() id.MapID {
 		return ""
 	}
 	return g.World.ActiveMap.MapID
-}
-
-func (g *Game) GetActiveMapDef() defs.MapDef {
-	if g.World == nil {
-		logz.Panicln("GetActiveMapDef", "tried to get active map def, but world is nil")
-	}
-	if g.World.ActiveMap == nil {
-		logz.Panicln("GetActiveMapDef", "tried to get active map def, but active map is nil")
-	}
-	mapID := g.World.ActiveMap.MapID
-	mapInfo, mapDef, _ := g.Dataman.GetAllMapData(mapID)
-	mapDef.Region = mapInfo.RegionID
-	mapDef.DisplayName = mapInfo.DisplayName
-	return mapDef
 }
 
 func (g *Game) GetPlayerInventoryRef() *state.StandardInventory {
@@ -159,10 +142,6 @@ func (g *Game) StartBookSession(bookID id.BookID) {
 	g.World.ActiveMap.StartBookSession(bookID, g.GetPlayerInfo(), config.DefaultBookSessionParams)
 }
 
-func (g *Game) AddOpinionModifier(holder, subject id.CharacterStateID, mod defs.OpinionModifier) {
-}
-
-func (g *Game) GetDialogNPC() id.CharacterStateID {
-	g.requireWorld()
-	return g.World.GetDialogNPC()
+func (g *Game) ExecuteCommand(commandString string) (output []string, success bool) {
+	return g.CommandRegistry.Execute(commandString)
 }

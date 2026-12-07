@@ -20,12 +20,36 @@ import (
 // This file holds all the actual implementations for the WorldEffectContext interface.
 // This is where the logic goes for all those functions, which can then be used in world effects.
 
-func ZzWorldEffectContextCheck() {
-	_ = append([]defs.WorldEffectContext{}, &World{})
-}
+// World is the single implementation of the world-effect and world-info contracts. Game and
+// DialogContext embed this context rather than re-declaring pass-through methods for each effect.
+var (
+	_ defs.WorldEffectContext = &World{}
+	_ defs.GameDialogContext  = &World{}
+)
 
 func (w *World) GetCurrentGameTime() clock.GameTime {
 	return w.Clock.GetCurrentGameTime()
+}
+
+func (w *World) GetMapID() id.MapID {
+	return w.GetActiveMapID()
+}
+
+func (w *World) GetActiveMapDef() defs.MapDef {
+	if w.ActiveMap == nil {
+		logz.Panicln("GetActiveMapDef", "tried to get active map def, but active map is nil")
+	}
+	mapInfo, mapDef, _ := w.Dataman.GetAllMapData(w.ActiveMap.MapID)
+	mapDef.Region = mapInfo.RegionID
+	mapDef.DisplayName = mapInfo.DisplayName
+	return mapDef
+}
+
+func (w *World) GetPlayerInfo() defs.PlayerInfo {
+	if w.Player == nil {
+		logz.Panicln("GetPlayerInfo", "tried to get player info, but player is nil")
+	}
+	return w.Player.GetPlayerInfo()
 }
 
 func (w *World) AddItem(itemID defs.ItemID, quantity int) {
@@ -108,16 +132,17 @@ func (w *World) BroadcastEvent(e defs.Event) {
 	w.EventBus.Publish(e)
 }
 
-func (w *World) AssignTaskToNPC(id id.CharacterDefID, taskDef defs.TaskDef, requireListener bool) {
-	logz.Println("AssignTaskToNPC", "assigning task to NPC", id, ":", taskDef.TaskID)
+func (w *World) AssignTaskToNPC(charDefID id.CharacterDefID, taskDef defs.TaskDef, requireListener bool) {
+	logz.Println("AssignTaskToNPC", "assigning task to NPC", charDefID, ":", taskDef.TaskID)
 	// confirm this is the ID of a unique characterDef
-	charDef := w.Dataman.CharacterDefs.Get(id)
+	charDef := w.Dataman.CharacterDefs.Get(charDefID)
 	if !charDef.Unique {
 		logz.Panicln("AssignTaskToNPC", "characterDef of ID given is not unique; can only assign tasks to specific characters if they are unique.")
 	}
 
-	// send an event to the NPC, assuming he exists...
-	w.EventBus.Publish(pubsub.NPCAssignTask(string(id), taskDef))
+	// Unique character defs get their def ID as their character state ID (see DataManager.GetNewCharStateID),
+	// so the def ID is the state ID here by construction.
+	w.EventBus.Publish(pubsub.NPCAssignTask(id.CharacterStateID(charDefID), taskDef))
 }
 
 func (w *World) InitiateCombat(charStateID, targetCharStateID id.CharacterStateID) {
@@ -158,7 +183,7 @@ func (w *World) InitiateCombat(charStateID, targetCharStateID id.CharacterStateI
 	// that task rather than here. See defs.CombatIntent.
 	session := w.StartCombat(charStateID, targetCharStateID, defs.IntentKill, defs.IntentSelfDefense)
 
-	w.EventBus.Publish(pubsub.NPCAssignTask(string(charStateID), taskDef))
+	w.EventBus.Publish(pubsub.NPCAssignTask(charStateID, taskDef))
 
 	// The target is now a combatant too, and needs to find that out. Without this they stand there as
 	// a participant in a fight they never started until something lands a hit on them. StartCombat
@@ -398,4 +423,8 @@ func (w *World) RemoveItem(itemID defs.ItemID, quantity int) {
 	if !succ {
 		logz.PanicCtx("RemoveItem", "failed to remove item:", itemID, quantity)
 	}
+}
+
+func (w *World) GainXP(skillID defs.SkillID, xp int) {
+	characterstate.AddSkillXP(id.PlayerStateID, skillID, xp, w.Dataman, w.EventBus)
 }

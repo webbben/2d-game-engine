@@ -143,7 +143,7 @@ func (n *NPC) updateTargetVisibility(observer, target entity.EntityInfo) {
 		if target.ID == id.PlayerStateID {
 			if !n.hasSeenPlayerYet {
 				n.initialPlayerSightingThisTick = true
-				logz.Println(n.ID(), "first player sighting")
+				logz.Println(string(n.ID()), "first player sighting")
 			}
 			n.hasSeenPlayerYet = true
 			n.lastPlayerSightingTime = time.Now()

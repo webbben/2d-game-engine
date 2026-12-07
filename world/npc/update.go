@@ -33,11 +33,11 @@ func (n *NPC) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 func (n *NPC) Update() {
 	// if time.Since(n.debug.lastDebugPrint) > 10*time.Second {
 	// 	n.debug.lastDebugPrint = time.Now()
-	// 	logz.Println(n.ID(), "== DEBUG PRINT ==")
-	// 	logz.Println(n.ID(), "IsActive:", n.IsActive())
+	// 	logz.Println(string(n.ID()), "== DEBUG PRINT ==")
+	// 	logz.Println(string(n.ID()), "IsActive:", n.IsActive())
 	// 	if n.CurrentTask != nil {
-	// 		logz.Println(n.ID(), "Current Task:", n.CurrentTask.GetName())
-	// 		logz.Println(n.ID(), "Status:", n.CurrentTask.GetStatus())
+	// 		logz.Println(string(n.ID()), "Current Task:", n.CurrentTask.GetName())
+	// 		logz.Println(string(n.ID()), "Status:", n.CurrentTask.GetStatus())
 	// 	}
 	// }
 
@@ -217,7 +217,7 @@ func (mgmt *TaskMGMT) switchTask(t Task) bool {
 
 	t.Start()
 	mgmt.CurrentTask = t
-	logz.Println(t.GetOwner().ID(), "setting task:", t.GetID())
+	logz.Println(string(t.GetOwner().ID()), "setting task:", t.GetID())
 	return true
 }
 

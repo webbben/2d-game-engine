@@ -102,11 +102,11 @@ func (t *SleepTask) handleActivateObjResult() {
 	if result.Status == ResultSuccess {
 		// we should be currently in bed right now; nothing to do.
 		if !t.bedObj.Bed.InUse {
-			logz.Println("SleepTask", t.bedObj.ID, "npcID:", t.Owner.ID())
+			logz.Println("SleepTask", t.bedObj.ID, "charStateID:", t.Owner.ID())
 			logz.Panicln("SleepTask", "activate object task was reportedly a success, but bed is not in use?")
 		}
 		if t.bedObj.Bed.SleeperID != t.Owner.CharacterStateRef.ID {
-			logz.Println("SleepTask", t.bedObj.Bed.SleeperID, "npcID:", t.Owner.ID())
+			logz.Println("SleepTask", t.bedObj.Bed.SleeperID, "charStateID:", t.Owner.ID())
 			logz.Panicln("SleepTask", "activate object task was reportedly a success, but bed object sleeper ID doesn't match NPC ID")
 		}
 		if !t.Owner.Entity.IsSleeping {
@@ -161,7 +161,7 @@ func (t *SleepTask) findBed() {
 			return
 		}
 	}
-	logz.Println("SleepTask", homeMap, "bedID:", bedID, "npcID:", t.Owner.ID())
+	logz.Println("SleepTask", homeMap, "bedID:", bedID, "charStateID:", t.Owner.ID())
 	logz.Panicln("SleepTask", "couldn't find NPC's bed! it's supposed to be in this map")
 }
 

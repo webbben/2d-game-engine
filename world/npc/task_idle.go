@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/webbben/2d-game-engine/data/defs"
-	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/data/model"
+	"github.com/webbben/2d-game-engine/logz"
 )
 
 // IdleTask is a default task where the NPC doesn't really do anything besides turn a different direction here and there, take a step forward or backwards, etc.
@@ -107,23 +107,23 @@ func (it *IdleTask) Update() {
 			currentPos := it.Owner.Entity.TilePos()
 			choices := []model.Coords{}
 			l := currentPos.GetAdj('L')
-			if !it.Owner.ActiveMapCtx.IsTileCollision(l) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(l, it.Owner.ID()) {
+			if !it.Owner.ActiveMapCtx.IsTileCollision(l) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(l, string(it.Owner.ID())) {
 				choices = append(choices, l)
 			}
 			r := currentPos.GetAdj('R')
-			if !it.Owner.ActiveMapCtx.IsTileCollision(r) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(r, it.Owner.ID()) {
+			if !it.Owner.ActiveMapCtx.IsTileCollision(r) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(r, string(it.Owner.ID())) {
 				choices = append(choices, r)
 			}
 			u := currentPos.GetAdj('U')
-			if !it.Owner.ActiveMapCtx.IsTileCollision(u) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(u, it.Owner.ID()) {
+			if !it.Owner.ActiveMapCtx.IsTileCollision(u) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(u, string(it.Owner.ID())) {
 				choices = append(choices, u)
 			}
 			d := currentPos.GetAdj('D')
-			if !it.Owner.ActiveMapCtx.IsTileCollision(d) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(d, it.Owner.ID()) {
+			if !it.Owner.ActiveMapCtx.IsTileCollision(d) && !it.Owner.ActiveMapCtx.IsTileEntityCollision(d, string(it.Owner.ID())) {
 				choices = append(choices, d)
 			}
 			if len(choices) == 0 {
-				logz.Warnln("IdleTask", "NPC appears to be blocked in! Idle task tried to find an adjacent tile, but all were collisions. npcID:", it.Owner.ID(), "pos:", currentPos)
+				logz.Warnln("IdleTask", "NPC appears to be blocked in! Idle task tried to find an adjacent tile, but all were collisions. charStateID:", it.Owner.ID(), "pos:", currentPos)
 			} else {
 				target := choices[rand.Intn(len(choices))]
 				it.Owner.Entity.GoToPos(target, true)

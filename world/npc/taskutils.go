@@ -98,7 +98,7 @@ func (n *NPC) initialPlayerSightingSpeechBubble() {
 		if msg != "" {
 			// found a valid reaction; show it in a speech bubble
 			n.Entity.ShowSpeechBubble(msg, n.defaultSpeechBubbleParams())
-			logz.Println(n.ID(), "showing speech bubble:", msg)
+			logz.Println(string(n.ID()), "showing speech bubble:", msg)
 			return
 		}
 	}
@@ -121,7 +121,7 @@ func (n *NPC) showCelebrationSpeechBubble() {
 			continue
 		}
 		n.Entity.ShowSpeechBubble(msg, n.defaultSpeechBubbleParams())
-		logz.Println(n.ID(), "showing celebration speech bubble:", msg)
+		logz.Println(string(n.ID()), "showing celebration speech bubble:", msg)
 		return
 	}
 }
@@ -143,7 +143,7 @@ func (n *NPC) showSurrenderSpeechBubble() {
 			continue
 		}
 		n.Entity.ShowSpeechBubble(msg, n.defaultSpeechBubbleParams())
-		logz.Println(n.ID(), "showing surrender speech bubble:", msg)
+		logz.Println(string(n.ID()), "showing surrender speech bubble:", msg)
 		return
 	}
 }

@@ -76,7 +76,8 @@ func (e *Entity) Update() {
 	}
 
 	if e.speechBubble != nil {
-		if e.speechBubble.Done() {
+		// the bubble starts fading out once it expires, and reports when it's fully gone
+		if e.speechBubble.Update() {
 			e.speechBubble = nil
 		}
 	}
