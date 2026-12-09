@@ -159,6 +159,6 @@ func (t *GuardTask) BackgroundAssist() {
 	t.TaskBase.BackgroundAssist()
 }
 
-func (t *GuardTask) DisableDefaultSpeechBubbles() bool {
+func (t *GuardTask) DisableAmbientInteractions() bool {
 	return true
 }

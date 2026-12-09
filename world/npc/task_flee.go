@@ -467,7 +467,7 @@ func (t *FleeTask) SimulationUpdate() {
 	// entity isn't being updated.
 }
 
-func (t *FleeTask) DisableDefaultSpeechBubbles() bool {
+func (t *FleeTask) DisableAmbientInteractions() bool {
 	// an npc mid-escape shouldn't be making small talk
 	return true
 }

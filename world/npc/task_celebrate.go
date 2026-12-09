@@ -107,9 +107,9 @@ func (t *CelebrateTask) Finish(result TaskResult) {
 	t.TaskBase.Finish(result)
 }
 
-// DisableDefaultSpeechBubbles stops greetings and the like from appearing over the victory animation.
+// DisableAmbientInteractions stops greetings and the like from appearing over the victory animation.
 // The celebration's own bubble is shown explicitly in Start, so nothing is lost by muting the rest.
-func (t CelebrateTask) DisableDefaultSpeechBubbles() bool { return true }
+func (t CelebrateTask) DisableAmbientInteractions() bool { return true }
 
 // SetupActiveState: a victory is decided in the fight, so there is nothing to set up if the player comes
 // back to this map afterwards.

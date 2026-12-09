@@ -147,7 +147,7 @@ func (w *World) AssignTaskToNPC(charDefID id.CharacterDefID, taskDef defs.TaskDe
 
 // AssignFollower records the durable follower assignment and starts the follower task. The follower
 // must be a regular in-world NPC; scenario temp characters are scripted and must not be recruited.
-func (w *World) AssignFollower(followerCharStateID, leaderCharStateID id.CharacterStateID) {
+func (w *World) AssignFollower(followerCharStateID, leaderCharStateID id.CharacterStateID, followID string) {
 	if followerCharStateID == "" {
 		logz.Panicln("AssignFollower", "follower char state ID was empty")
 	}
@@ -179,6 +179,7 @@ func (w *World) AssignFollower(followerCharStateID, leaderCharStateID id.Charact
 
 	logz.Println("AssignFollower", follower.WhoAmI(), "now follows", leaderCharStateID)
 	follower.CharacterStateRef.LeaderID = leaderCharStateID
+	follower.CharacterStateRef.FollowID = followID
 	follower.BeginFollowingLeader()
 }
 

@@ -371,7 +371,7 @@ func (t *RouteTask) SetupActiveState() {
 	// Update can handle setting up the activeDoorTask
 }
 
-func (t RouteTask) DisableDefaultSpeechBubbles() bool {
+func (t RouteTask) DisableAmbientInteractions() bool {
 	// NPC shouldn't be talking to you while heading somewhere
 	return true
 }

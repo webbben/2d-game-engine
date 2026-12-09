@@ -189,7 +189,7 @@ func (t *GotoTask) SetupActiveState() {
 	panic("never should've come here! (GotoTask only used in active map, never in background simulation)")
 }
 
-func (t GotoTask) DisableDefaultSpeechBubbles() bool {
+func (t GotoTask) DisableAmbientInteractions() bool {
 	// NPC shouldn't be talking to you while heading somewhere
 	return true
 }

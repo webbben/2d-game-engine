@@ -18,9 +18,21 @@ const (
 
 	// General world
 
-	EventVisitMap           defs.EventType = "visit_map"                // data: "MapID" (string), "MapDisplayName" (string)
-	EventTimePass           defs.EventType = "time_pass"                // event called on every hour; can be used for tracking time passage
-	EventMapOccupancyChange defs.EventType = "npc_map_occupancy_change" // called when an NPC changes maps
+	// EventVisitMap fires once a map is fully set up and the player is placed in it: after regular
+	// NPCs and the player's followers have been added (published by World.publishVisitMap, after the
+	// load sequence completes). Subscribe to this for location-based behavior such as dialog moments.
+	//
+	// data:
+	// 	- "MapID" (string)
+	// 	- "MapDisplayName" (string)
+	// 	- "FromMapID" (string; the map the player just left, empty on the first load)
+	EventVisitMap defs.EventType = "visit_map"
+	// event called on every hour; can be used for tracking time passage
+	// data: "hour" (int), "gameTime" (GameTime)
+	EventTimePass defs.EventType = "time_pass"
+	// called when an NPC changes maps
+	// data: "charStateID" (charStateID), "to" (mapID), "from" (mapID),
+	EventMapOccupancyChange defs.EventType = "npc_map_occupancy_change"
 
 	// Maps
 

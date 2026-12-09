@@ -11,12 +11,16 @@ import (
 type StartDialogTask struct {
 	TaskBase
 	dialogProfileID defs.DialogProfileID
+	openingResponse *defs.DialogResponse
 	started         bool
 	subID           string
 }
 
 type StartDialogTaskParams struct {
-	ProfileID defs.DialogProfileID // if set, dialog will launch with the given profile ID.
+	ProfileID defs.DialogProfileID // the profile the dialog belongs to; required even for ad-hoc openings
+	// OpeningResponse, when set, is the response the dialog opens with instead of the profile's
+	// greeting. This is how dialog moments start a conversation at a specific authored line.
+	OpeningResponse *defs.DialogResponse
 }
 
 func NewStartDialogTask(params StartDialogTaskParams, owner *NPC, def defs.TaskDef) *StartDialogTask {
@@ -30,6 +34,7 @@ func NewStartDialogTask(params StartDialogTaskParams, owner *NPC, def defs.TaskD
 	return &StartDialogTask{
 		TaskBase:        NewTaskBase(def, "Start dialog", "Start dialog with the player", owner),
 		dialogProfileID: params.ProfileID,
+		openingResponse: params.OpeningResponse,
 	}
 }
 
@@ -62,10 +67,13 @@ func (t *StartDialogTask) Start() {
 		panic("StartDialogTask was started twice")
 	}
 	if t.dialogProfileID != "" {
-		t.Owner.ActiveMapCtx.StartDialog(t.dialogProfileID, t.Owner.ID())
+		if t.openingResponse != nil {
+			t.Owner.ActiveMapCtx.StartDialogWithResponse(t.dialogProfileID, t.Owner.ID(), t.openingResponse)
+		} else {
+			t.Owner.ActiveMapCtx.StartDialog(t.dialogProfileID, t.Owner.ID())
+		}
 	} else {
-		// TODO: create way to run ad-hoc dialog sequences
-		logz.Panicln("TODO", "implement dialog ad-hoc sequences (currently, only profile-based dialog is supported)")
+		logz.Panicln("StartDialogTask", "no dialog profile ID set")
 	}
 	t.started = true
 	t.subID = fmt.Sprintf("%s_%s", t.Owner.ID(), t.Def.TaskID)

@@ -25,6 +25,11 @@ type DialogProfileDef struct {
 	TopicsIDs       []TopicID // default topics that the NPC can immediately discuss; doesn't require player knowledge
 	KnowledgeTopics []TopicID // topics that require player knowledge; if the player doesn't know about this topic yet, it won't be available
 
+	// Moments are event-driven opportunities for this profile's NPC to start a dialog with the player
+	// on its own initiative. They are evaluated by the moment system rather than by a dialog session,
+	// and are gated by the NPC's current task (see Task.DisableAmbientInteractions).
+	Moments []DialogMomentDef
+
 	// Speech bubbles aren't part of actual dialog, but defined here since it's related to speech
 
 	PlayerNoticeReactions []SpeechBubbleReaction
@@ -73,6 +78,45 @@ type SpeechBubbleReaction interface {
 type SpeechBubbleDef struct {
 	SubscribeEvents []EventType // the events we subscribe to
 	Reaction        SpeechBubbleReaction
+}
+
+// DialogMomentDef is an authored opportunity for an NPC to start a dialog with the player.
+//
+// A moment is event-driven: when one of SubscribeEvents fires and all Conditions hold, the NPC opens
+// a dialog at Response (rather than a normal greeting). Responses are the atomic unit of dialog, so a
+// moment can carry world effects and NextTopics just like any
+// other response.
+type DialogMomentDef struct {
+	// ID is an optional stable label used for logging and for identifying a pending moment.
+	ID string
+
+	SubscribeEvents []EventType // events that can trigger this moment
+	// EventEval, when set, must return true for the event that is triggering this DialogMoment in
+	// order for it to execute. It is the home for facts that only the event instance knows -- "the
+	// player came FROM map X", "this pickup was a theft" -- anything that can't be derived later
+	// from world state. Most world-state gating belongs in Conditions instead.
+	//
+	// Contract: evaluated exactly once, when a subscribed event arrives. A Required moment draining
+	// from the pending queue never re-checks it (the event is long gone by then -- only Conditions
+	// are re-checked). A failure is a pure skip: nothing fires or queues. Keep it pure: read the
+	// event, return a bool; consequences belong in the Response's effects.
+	EventEval func(e Event) bool
+
+	Conditions []DialogCondition // all must hold (AND logic)
+	Response   DialogResponse    // the line/response the NPC opens with
+
+	// if true, this dialog moment cannot be stifled by an NPC task being too high priority (e.g. fight tasks).
+	// Required moments are obligations rather than flavour: if a busy task would normally suppress
+	// ambient dialog, a Required moment waits for the task to clear instead of being dropped. It still
+	// waits out Emergency tasks (such as combat) rather than interrupting them.
+	Required bool
+}
+
+func (dm DialogMomentDef) Validate() {
+	if len(dm.SubscribeEvents) == 0 {
+		logz.Panicln("DialogMomentDef", "moment has no subscribe events:", dm.ID)
+	}
+	dm.Response.Validate()
 }
 
 type SpeechBubbleContext interface {
@@ -136,7 +180,7 @@ func (dr DialogResponse) Validate() {
 	if dr.Once && dr.ID == "" {
 		logz.Panic("responses marked as Once must have an ID")
 	}
-	if dr.Text == "" {
+	if dr.Text == "" && len(dr.WorldEffects) == 0 {
 		// if text is empty, then this must be a grouper
 		if len(dr.Conditions) == 0 {
 			// the reason we don't allow a grouper with no conditions is, the logic flow would always go into it, even if the options below it were invalid.
@@ -268,7 +312,7 @@ type ConditionContext interface {
 	GetOpinionOfPlayer() int
 	// GetNPCFollowerLeader returns the leader the npc in this dialog is following, or empty if they
 	// are not following anyone.
-	GetNPCFollowerLeader() id.CharacterStateID
+	GetNPCFollowerLeader() (leaderID id.CharacterStateID, followID string)
 	// IsNPCOfferingSurrender reports whether the npc this dialog is with currently has a surrender
 	// offer on the table.
 	IsNPCOfferingSurrender() bool

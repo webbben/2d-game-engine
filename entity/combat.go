@@ -55,7 +55,7 @@ func (am *attackManager) queueAttack(attackInfo AttackInfo) bool {
 func (e *Entity) updateAttackManager() {
 	// once the wind-up (start) animation has finished and is holding its pose, charging has begun.
 	// record the tick this first happens so the power attack multiplier reflects actual hold time.
-	if e.chargeStartTick == 0 && e.Body.GetCurrentAnimation() == body.AnimSlashStart && e.Body.AnimationFinished() {
+	if e.chargeStartTick == 0 && e.Body.GetCurrentAnimation() == body.AnimMeleeStart && e.Body.AnimationFinished() {
 		e.chargeStartTick = ebiten.Tick()
 	}
 
@@ -183,7 +183,7 @@ func (e *Entity) StartMeleeAttack(target *Entity) StartAttackResult {
 	// wrapper would panic in combat's designed-for path. Keep calling Body directly.
 	animationInterval := 6
 	e.Body.SetAnimationTickCount(animationInterval)
-	res := e.Body.SetAnimation(body.AnimSlashStart, body.SetAnimationOps{
+	res := e.Body.SetAnimation(body.AnimMeleeStart, body.SetAnimationOps{
 		HoldLastFrame: true,
 	})
 	if !res.Success {
@@ -290,7 +290,7 @@ func (e *Entity) FinishMeleeAttack() {
 	e.clearAttack()
 
 	e.SetAnimation(AnimationOptions{
-		AnimationName:         body.AnimSlashFinish,
+		AnimationName:         body.AnimMeleeFinish,
 		AnimationTickInterval: 6, // TODO: should this be a const or calculated from something? we already used this value before for melee attacks
 		SetAnimationOps: body.SetAnimationOps{
 			DoOnce: true,
@@ -303,7 +303,7 @@ func (e *Entity) FinishMeleeAttack() {
 // to idle. It is a no-op when there is nothing to drop.
 //
 // The line it draws is released vs still waiting. FinishMeleeAttack clears the queued attack before it
-// sets the slash-finish animation, so an attack that has already gone out has attackQueued false and is
+// sets the melee-finish animation, so an attack that has already gone out has attackQueued false and is
 // left entirely alone -- a finish animation already playing runs to its end untouched. What this cleans
 // up is the wind-up: an attack sitting in the queue, waiting for someone to call FinishMeleeAttack.
 //

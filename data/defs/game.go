@@ -112,7 +112,7 @@ type WorldEffectContext interface {
 	// AssignFollower makes followerCharStateID follow leaderCharStateID from now on. The assignment is
 	// durable (CharacterState.LeaderID), so it survives map transitions, time lapses, and task
 	// preemption. It replaces any schedule the follower had.
-	AssignFollower(followerCharStateID id.CharacterStateID, leaderCharStateID id.CharacterStateID)
+	AssignFollower(followerCharStateID id.CharacterStateID, leaderCharStateID id.CharacterStateID, followID string)
 	// DismissFollower ends a follower's assignment. Their schedule resumes normally.
 	DismissFollower(followerCharStateID id.CharacterStateID)
 

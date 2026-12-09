@@ -286,13 +286,11 @@ func NewActiveMap(
 
 	m.Loaded = true
 
-	m.eventBus.Publish(defs.Event{
-		Type: pubsub.EventVisitMap,
-		Data: map[string]any{
-			"MapID":          mapID,
-			"MapDisplayName": m.DisplayName,
-		},
-	})
+	// NOTE: EventVisitMap is deliberately NOT published here. It used to be, but that is mid map
+	// construction -- before regular NPCs, followers, and the player are placed -- so the event only
+	// worked for NPC-level subscribers by accident of the bus deferring delivery until after the
+	// load sequence. The world publishes it once the map is fully assembled instead
+	// (World.publishVisitMap), making the event's contract true at the source.
 
 	debug.StopTimer("NewActiveMap", false)
 
@@ -514,6 +512,8 @@ func (mi *ActiveMap) AddNPCToMap(n *npc.NPC, startPos model.Coords) {
 
 	// subscribe speech bubble reaction functions to events
 	n.SetupSpeechBubbleReactions(mi.gameCtx)
+	// subscribe dialog moment rules to their events as well
+	n.SetupMoments()
 
 	n.Entity.World = mi
 	n.ActiveMapCtx = mi // NPC has its own world context it needs, that isn't relevant to entity

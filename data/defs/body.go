@@ -38,25 +38,42 @@ type SelectedPartDef struct {
 	// headwear-specific props
 
 	CropHairToHead bool `json:"-"` // set to have hair not go outside the head image. used for helmets or certain hats.
+
+	// if true, changes the character's idle arm pose: the body framework swaps the arm frames to the Spear* animation lists
+	SpearIdlePose bool `json:"-"`
+
+	// where the character stands inside this part's canvas, as tile coordinates (16px tiles).
+	// parts whose canvas is a different size than the body's (the spear's 80x80 canvas) use
+	// this to line up with the character at draw time. nil means the default anchor, tile (1,2),
+	// which is where the character stands in the standard 48x64 canvases.
+	AnchorTile *model.Vec2 `json:"-"`
 }
 
 // IsEqual checks if the two are equal. mainly used for validation.
 func (def SelectedPartDef) IsEqual(other SelectedPartDef) bool {
 	if def.None != other.None {
-		fmt.Printf("'None' value is different: %v vs %v\n", def.None, other.None)
 		return false
 	}
 	if def.FlipRForL != other.FlipRForL {
-		fmt.Printf("'FlipRForL' value is different: %v vs %v\n", def.FlipRForL, other.FlipRForL)
 		return false
 	}
 	if def.StretchX != other.StretchX || def.StretchY != other.StretchY || def.OffsetY != other.OffsetY {
-		fmt.Println("stretch values or offset values are different:", def.StretchX, other.StretchX, def.StretchY, other.StretchY, def.OffsetY, other.OffsetY)
 		return false
 	}
 	if def.CropHairToHead != other.CropHairToHead {
-		fmt.Println("cropHairToHead values are different:", def.CropHairToHead, other.CropHairToHead)
 		return false
+	}
+	if def.SpearIdlePose != other.SpearIdlePose {
+		return false
+	}
+	if def.AnchorTile == nil {
+		if other.AnchorTile != nil {
+			return false
+		}
+	} else {
+		if !def.AnchorTile.Equals(*other.AnchorTile) {
+			return false
+		}
 	}
 	if len(def.Animations) != len(other.Animations) {
 		fmt.Printf("animation map size differs: %d vs %d\n", len(def.Animations), len(other.Animations))
@@ -106,11 +123,13 @@ type BodyDef struct {
 }
 
 type AnimationParams struct {
-	Name                                      string
-	Skip                                      bool
-	TilesetSrc                                string
-	TilesLeft, TilesRight, TilesUp, TilesDown []int // indices of each frame of the animation
-	AuxLeft, AuxRight, AuxUp, AuxDown         []int // if aux influeces this animation, define the aux frames here
+	Name                                                  string
+	Skip                                                  bool
+	TilesetSrc                                            string
+	TilesLeft, TilesRight, TilesUp, TilesDown             []int // indices of each frame of the animation
+	AuxLeft, AuxRight, AuxUp, AuxDown                     []int // if aux influences this animation, define the aux frames here
+	SpearLeft, SpearRight, SpearUp, SpearDown             []int // frames when a spear-style weapon is equipped (weapon arm bent for idle frame)
+	SpearAuxLeft, SpearAuxRight, SpearAuxUp, SpearAuxDown []int // frames when a spear-style weapon and an aux item are both equipped
 
 	StepsOffsetY []int
 
@@ -168,6 +187,30 @@ func (ap AnimationParams) IsEqual(other AnimationParams) bool {
 	if !slicesEqual(ap.AuxDown, other.AuxDown) {
 		return false
 	}
+	if !slicesEqual(ap.SpearLeft, other.SpearLeft) {
+		return false
+	}
+	if !slicesEqual(ap.SpearRight, other.SpearRight) {
+		return false
+	}
+	if !slicesEqual(ap.SpearUp, other.SpearUp) {
+		return false
+	}
+	if !slicesEqual(ap.SpearDown, other.SpearDown) {
+		return false
+	}
+	if !slicesEqual(ap.SpearAuxLeft, other.SpearAuxLeft) {
+		return false
+	}
+	if !slicesEqual(ap.SpearAuxRight, other.SpearAuxRight) {
+		return false
+	}
+	if !slicesEqual(ap.SpearAuxUp, other.SpearAuxUp) {
+		return false
+	}
+	if !slicesEqual(ap.SpearAuxDown, other.SpearAuxDown) {
+		return false
+	}
 	if !slicesEqual(ap.StepsOffsetY, other.StepsOffsetY) {
 		return false
 	}
@@ -200,6 +243,30 @@ func (ap AnimationParams) DebugString() string {
 	}
 	if len(ap.AuxDown) != 0 {
 		s += fmt.Sprintf("AuxD: %v\n", ap.AuxDown)
+	}
+	if len(ap.SpearLeft) != 0 {
+		s += fmt.Sprintf("SpearL: %v\n", ap.SpearLeft)
+	}
+	if len(ap.SpearRight) != 0 {
+		s += fmt.Sprintf("SpearR: %v\n", ap.SpearRight)
+	}
+	if len(ap.SpearUp) != 0 {
+		s += fmt.Sprintf("SpearU: %v\n", ap.SpearUp)
+	}
+	if len(ap.SpearDown) != 0 {
+		s += fmt.Sprintf("SpearD: %v\n", ap.SpearDown)
+	}
+	if len(ap.SpearAuxLeft) != 0 {
+		s += fmt.Sprintf("SpearAL: %v\n", ap.SpearAuxLeft)
+	}
+	if len(ap.SpearAuxRight) != 0 {
+		s += fmt.Sprintf("SpearAR: %v\n", ap.SpearAuxRight)
+	}
+	if len(ap.SpearAuxUp) != 0 {
+		s += fmt.Sprintf("SpearAU: %v\n", ap.SpearAuxUp)
+	}
+	if len(ap.SpearAuxDown) != 0 {
+		s += fmt.Sprintf("SpearAD: %v\n", ap.SpearAuxDown)
 	}
 	if len(ap.StepsOffsetY) != 0 {
 		s += fmt.Sprintf("offY: %v\n", ap.StepsOffsetY)

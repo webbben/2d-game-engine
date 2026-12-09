@@ -249,9 +249,9 @@ func (ctx DialogContext) IsNPCOfferingSurrender() bool {
 }
 
 // GetNPCFollowerLeader asks about the npc this dialog is actually with.
-func (ctx DialogContext) GetNPCFollowerLeader() id.CharacterStateID {
+func (ctx DialogContext) GetNPCFollowerLeader() (id.CharacterStateID, string) {
 	charState := ctx.dataman.CharacterStates.Get(ctx.CharStateID)
-	return charState.LeaderID
+	return charState.LeaderID, charState.FollowID
 }
 
 func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.RoleID) bool {
@@ -314,6 +314,12 @@ func (ctx DialogContext) GetNPCClassDef() defs.ClassDef {
 
 func (ctx DialogContext) GetOpinionOfPlayer() int {
 	return ctx.opinion
+}
+
+// SetOpinion supplies the opinion value used by condition evaluation. Dialog sessions calculate this
+// as part of their setup; non-session callers (such as NPC moment evaluation) set it directly.
+func (ctx *DialogContext) SetOpinion(opinion int) {
+	ctx.opinion = opinion
 }
 
 func (ctx DialogContext) GetGameTime() clock.GameTime {

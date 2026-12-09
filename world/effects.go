@@ -272,6 +272,7 @@ func (e AcceptSurrenderEffect) Apply(ctx defs.WorldEffectContext) {
 // AssignFollowerEffect recruits an NPC as a follower of a leader (the player by default). Use it from a
 // dialog topic once the opinion/persuasion gate has been satisfied.
 type AssignFollowerEffect struct {
+	FollowID      string              // set this to give the follower relationship a specific ID. useful when an NPC can be engaged in more than one type of follower relationship.
 	CharStateID   id.CharacterStateID // the follower; if left empty, assumed to be the NPC in a dialog
 	LeaderStateID id.CharacterStateID // if left empty, assumed to be the player
 }
@@ -287,7 +288,7 @@ func (e AssignFollowerEffect) Apply(ctx defs.WorldEffectContext) {
 	if e.LeaderStateID == "" {
 		e.LeaderStateID = id.PlayerStateID
 	}
-	ctx.AssignFollower(e.CharStateID, e.LeaderStateID)
+	ctx.AssignFollower(e.CharStateID, e.LeaderStateID, e.FollowID)
 }
 
 // DismissFollowerEffect ends an NPC's follower assignment; the NPC returns to their schedule.

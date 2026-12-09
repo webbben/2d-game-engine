@@ -106,13 +106,13 @@ func (bps *BodyPartSet) unsetAllImages() {
 	bps.img = nil
 }
 
-func (bps *BodyPartSet) setImageSource(def defs.SelectedPartDef, stretchX, stretchY int, aux bool) {
+func (bps *BodyPartSet) setImageSource(def defs.SelectedPartDef, stretchX, stretchY int, aux, spear bool) {
 	bps.PartSrc = def
 	bps.sourceSet = true
-	bps.load(stretchX, stretchY, aux)
+	bps.load(stretchX, stretchY, aux, spear)
 }
 
-func (set *BodyPartSet) load(stretchX, stretchY int, aux bool) {
+func (set *BodyPartSet) load(stretchX, stretchY int, aux, spear bool) {
 	set.unsetAllImages()
 
 	set.animIndex = 0
@@ -129,7 +129,7 @@ func (set *BodyPartSet) load(stretchX, stretchY int, aux bool) {
 		a := set.Animations[name]
 		animParams := set.PartSrc.Animations[name]
 		a.Name = fmt.Sprintf("%s/%s", set.Name, name)
-		a.load(animParams, aux, set.HasUp, set.PartSrc.FlipRForL, stretchX, stretchY, set.trimRows[name])
+		a.load(animParams, aux, spear, set.HasUp, set.PartSrc.FlipRForL, stretchX, stretchY, set.trimRows[name])
 		set.Animations[name] = a
 	}
 
@@ -214,7 +214,7 @@ func (set *BodyPartSet) Remove() {
 	if !set.IsRemovable {
 		logz.Panic("set is not removable!")
 	}
-	set.setImageSource(defs.SelectedPartDef{None: true}, 0, 0, false)
+	set.setImageSource(defs.SelectedPartDef{None: true}, 0, 0, false, false)
 
 	// sanity checks
 	if !set.PartSrc.None {
@@ -232,7 +232,7 @@ func (set *BodyPartSet) Hide() {
 		logz.Panic("set is not removable!")
 	}
 	set.PartSrc.None = true
-	set.setImageSource(set.PartSrc, 0, 0, false)
+	set.setImageSource(set.PartSrc, 0, 0, false, false)
 
 	// sanity checks
 	if !set.PartSrc.None {

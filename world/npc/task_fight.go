@@ -42,11 +42,11 @@ const targetSwitchRatio = 0.5
 // check as well (see pickTarget), so a landed hit still forces a reconsideration.
 const targetKeepCloseDist = config.TileSize * 3 / 2
 
-// slashStartWindUpTicks is how long the "slash-start" (wind-up) animation takes to play before charge time begins
+// meleeStartWindUpTicks is how long the "melee-start" (wind-up) animation takes to play before charge time begins
 // counting. chargeAttackTicks must exceed this for the attack to build any power-attack charge.
-// (2 frames of slash-start, tick interval of 6 -> 12 ticks.)
+// (2 frames of melee-start, tick interval of 6 -> 12 ticks.)
 // TODO: should this be used somewhere?
-const slashStartWindUpTicks = 12
+const meleeStartWindUpTicks = 12
 
 func (fs fightStatus) String() string {
 	switch fs {
@@ -715,7 +715,7 @@ func (t *FightTask) handleCombat() {
 	t.Owner.Entity.StartMeleeAttack(t.targetEntity)
 	if rand.Float64() < powerAttackChance {
 		// power attack: hold the wind-up long enough to build actual charge. charge only starts counting
-		// after the "slash-start" wind-up finishes (slashStartWindUpTicks of overhead), and the multiplier
+		// after the "melee-start" wind-up finishes (meleeStartWindUpTicks of overhead), and the multiplier
 		// ramps from 15 to 90 ticks (250ms to 1500ms). aim for ~30-100 ticks so the real charge lands in
 		// that ramp (~18-88 ticks -> mult 1.0-2.0) with some randomness.
 		t.chargeAttackTicks = int(30 + rand.Float64()*70)
@@ -835,7 +835,7 @@ func (t *FightTask) BackgroundAssist() {
 
 func (t *FightTask) SimulationUpdate() {}
 
-func (t FightTask) DisableDefaultSpeechBubbles() bool {
+func (t FightTask) DisableAmbientInteractions() bool {
 	// we don't want standard greeting speech bubbles during combat
 	return true
 }

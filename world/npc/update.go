@@ -334,13 +334,16 @@ func (n *NPC) npcUpdates() {
 	n.updateVisibility()
 
 	// if there is no task, or if the task allows it, do default speech bubble behavior
-	if n.CurrentTask == nil || !n.CurrentTask.DisableDefaultSpeechBubbles() {
+	if n.CurrentTask == nil || !n.CurrentTask.DisableAmbientInteractions() {
 		if n.initialPlayerSightingThisTick {
 			n.initialPlayerSightingSpeechBubble()
 		} else {
 			// TODO: add logic here if we want to show "sees player again" speech bubble
 		}
 	}
+
+	// moments: drain pending Required moments (or time out a stalled flavor walk-up)
+	n.updateMomentRuntime()
 
 	n.TaskMGMT.Update(n)
 

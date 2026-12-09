@@ -196,9 +196,15 @@ func (t *FollowerTask) SetupActiveState() {
 	t.TaskBase.SetupActiveState()
 }
 
-func (t *FollowerTask) DisableDefaultSpeechBubbles() bool {
-	// A follower shouldn't chatter while following someone.
-	return true
+func (t *FollowerTask) DisableAmbientInteractions() bool {
+	// Followers are the flagship users of dialog moments: the whole point of following someone is
+	// being able to speak up while doing it (farewells, tavern offers, and the like). So this task
+	// allows ambient interactions; the once-per-map greeting bubble it also re-enables is harmless
+	// (and arguably fitting) since a follower is always near the player anyway.
+	//
+	// Emergency tasks (fight/flee) still suppress moments via their own overrides, and Required
+	// moments override every soft gate regardless.
+	return false
 }
 
 // assignmentStillCurrent reports whether this task still matches the durable LeaderID and whether

@@ -25,10 +25,23 @@ const (
 	stagingImageTileHeight int = 5
 )
 
+// The human body tile is 48x64, with the character art (its historical 16x32 size) centred
+// inside it. These are the offsets from the body tile's top-left corner to the top-left of
+// that content area. Parts that come from other, still-16px tilesets — eyes, hair, headwear —
+// and the head sampling in cropHair add these offsets to line up with the re-centred body art.
+const (
+	bodyContentOffsetX = 16
+	bodyContentOffsetY = 16
+)
+
 type EntityBodySet struct {
 	Name string
 
 	decreaseHeight int // number of pixels by which to decrease body height
+
+	// whether the currently equipped weapon is a spear-style one: one that changes the
+	// character's idle arm pose (the weapon arm bent, holding the weapon upright)
+	spearEquipped bool
 
 	// TODO: do we need these `json:"-"` parts? I don't think these would get put into a json file anyway, right?
 
@@ -391,10 +404,12 @@ func newEntityBodySet(
 		AuxItemSet:         auxSet,
 		stagingImg:         ebiten.NewImage(config.TileSize*stagingImageTileWidth, config.TileSize*stagingImageTileHeight),
 
-		// defaults - a standard 16x32 px human shape
+		// defaults - a standard 16x32 px human shape, drawn centred in a 48x64 body tile
 		width:     16,
 		height:    32,
-		anchorPos: model.Vec2{X: 0, Y: config.TileSize},
+		// the anchor is the top-left corner of the content's bottom tile: bodyContentOffset in
+		// from the canvas edges, plus one tile down
+		anchorPos: model.Vec2{X: bodyContentOffsetX, Y: bodyContentOffsetY + config.TileSize},
 	}
 
 	return eb
@@ -422,12 +437,13 @@ func (eb *EntityBodySet) DecreaseHeight() {
 	// for arms, we only trim the idle position. this is because arms go in different angles and directions during some animations, like when swinging a weapon.
 	// so it's not as simple as just cutting off some horizontal pixel rows.
 
-	// TODO: for now we are hardcoding these values assuming a 16x16 tilesize and 2 tiles tall body.
+	// TODO: for now we are hardcoding these values assuming a 16x16 tilesize and a 16x32 content
+	// area centred in the 48x64 body tile (so the rows sit bodyContentOffsetY into the frame).
 	// to make this flexible for other body sizes, we'd need to dynamically decide based on the height of the body.
 
-	bodyTrimY := []int{26}      // trims legs
-	equipBodyTrimY := []int{31} // trim very bottom
-	armsTrimY := []int{19}
+	bodyTrimY := []int{26 + bodyContentOffsetY}      // trims legs
+	equipBodyTrimY := []int{31 + bodyContentOffsetY} // trim very bottom
+	armsTrimY := []int{19 + bodyContentOffsetY}
 
 	// configure the trim on the body and equipped body: all animations except dead
 	bodyTrimRows := make(map[string][]int)
@@ -449,10 +465,10 @@ func (eb *EntityBodySet) DecreaseHeight() {
 	eb.EquipArmsSet.trimRows = armsTrimRows
 
 	// rebuild the frames so the trims are applied; load() re-applies the configured trimRows
-	eb.BodySet.load(0, 0, eb.IsAuxEquipped())
-	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
-	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped())
-	eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+	eb.BodySet.load(0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	// refresh the current frame images (the body can be drawn without a preceding Update)
 	if eb.animation != "" && eb.currentDirection != 0 {
@@ -474,10 +490,10 @@ func (eb *EntityBodySet) ResetNormalHeight() {
 	eb.EquipArmsSet.trimRows = nil
 
 	// rebuild the frames untrimmed; load() re-applies the (now empty) trimRows
-	eb.BodySet.load(0, 0, eb.IsAuxEquipped())
-	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
-	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped())
-	eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+	eb.BodySet.load(0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
+	eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	// refresh the current frame images (the body can be drawn without a preceding Update)
 	if eb.animation != "" && eb.currentDirection != 0 {
@@ -509,37 +525,37 @@ func (eb *EntityBodySet) SetBody(bodyDef, armDef, legDef defs.SelectedPartDef) {
 		panic("arms must be defined")
 	}
 
-	eb.BodySet.setImageSource(bodyDef, 0, 0, eb.IsAuxEquipped())
+	eb.BodySet.setImageSource(bodyDef, 0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	// reload any body parts that are influenced by stretch properties
 	eb.stretchX = bodyDef.StretchX
 	eb.stretchY = bodyDef.StretchY
 	if eb.HairSet.HasLoaded() {
-		eb.HairSet.load(eb.stretchX, 0, eb.IsAuxEquipped())
+		eb.HairSet.load(eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 	if eb.EquipHeadSet.HasLoaded() {
-		eb.EquipHeadSet.load(eb.stretchX, 0, eb.IsAuxEquipped())
+		eb.EquipHeadSet.load(eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 	if eb.EquipBodySet.HasLoaded() {
-		eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+		eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 	// FYI: this hasn't been tested yet, since we've stopped using body stretching (for now)
 	// 2026-07-16 still aren't using stretch. should we consider removing?
 	if eb.EquipArmsSet.HasLoaded() {
-		eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+		eb.EquipArmsSet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 	if eb.EquipFeetSet.HasLoaded() {
-		eb.EquipFeetSet.load(eb.stretchX, 0, eb.IsAuxEquipped())
+		eb.EquipFeetSet.load(eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 
 	eb.globalOffsetY = float64(bodyDef.OffsetY)
 
 	// arms are directly set with body
-	eb.ArmsSet.setImageSource(armDef, 0, 0, eb.IsAuxEquipped())
+	eb.ArmsSet.setImageSource(armDef, 0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	// legs are also set directly with body
 	if !legDef.None {
-		eb.LegsSet.setImageSource(legDef, 0, 0, eb.IsAuxEquipped())
+		eb.LegsSet.setImageSource(legDef, 0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	}
 }
 
@@ -547,11 +563,11 @@ func (eb *EntityBodySet) SetEyes(def defs.SelectedPartDef) {
 	if !eb.BodyOnly && def.None {
 		panic("eyes must be defined")
 	}
-	eb.EyesSet.setImageSource(def, 0, 0, eb.IsAuxEquipped())
+	eb.EyesSet.setImageSource(def, 0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 }
 
 func (eb *EntityBodySet) SetHair(def defs.SelectedPartDef) {
-	eb.HairSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped())
+	eb.HairSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	if eb.shouldCropHair() {
 		eb.cropHair()
 	}
@@ -563,7 +579,7 @@ func (eb *EntityBodySet) ReloadHair() {
 		logz.Panicln("Body", "tried to reload hair, but hair hasn't been loaded yet")
 	}
 
-	eb.HairSet.load(eb.stretchX, 0, eb.IsAuxEquipped())
+	eb.HairSet.load(eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	if eb.shouldCropHair() {
 		eb.cropHair()
 	}
@@ -572,7 +588,7 @@ func (eb *EntityBodySet) ReloadHair() {
 }
 
 func (eb *EntityBodySet) SetEquipHead(def defs.SelectedPartDef) {
-	eb.EquipHeadSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped())
+	eb.EquipHeadSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	// always reload hair when equiping head, since it could either need to crop or un-crop the hair
 	if eb.HairSet.HasLoaded() {
@@ -587,7 +603,7 @@ func (eb *EntityBodySet) SetEquipHead(def defs.SelectedPartDef) {
 }
 
 func (eb *EntityBodySet) SetEquipFeet(def defs.SelectedPartDef) {
-	eb.EquipFeetSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped())
+	eb.EquipFeetSet.setImageSource(def, eb.stretchX, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	if eb.animation != "" {
 		eb.EquipFeetSet.setCurrentFrame(eb.currentDirection, eb.animation)
@@ -603,7 +619,7 @@ func (eb *EntityBodySet) ReloadArms() {
 		logz.Panicln("Body", "trying to reload arms, but they haven't been loaded yet")
 	}
 
-	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped())
+	eb.ArmsSet.load(0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	if eb.animation != "" {
 		eb.ArmsSet.setCurrentFrame(eb.currentDirection, eb.animation)
@@ -652,9 +668,9 @@ func (eb *EntityBodySet) EquipFootItem(i defs.ItemDef) {
 }
 
 func (eb *EntityBodySet) SetEquipBody(bodyDef, armsDef defs.SelectedPartDef) {
-	eb.EquipBodySet.setImageSource(bodyDef, eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+	eb.EquipBodySet.setImageSource(bodyDef, eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
-	eb.EquipArmsSet.setImageSource(armsDef, eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+	eb.EquipArmsSet.setImageSource(armsDef, eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	if eb.animation != "" {
 		eb.EquipBodySet.setCurrentFrame(eb.currentDirection, eb.animation)
@@ -663,7 +679,7 @@ func (eb *EntityBodySet) SetEquipBody(bodyDef, armsDef defs.SelectedPartDef) {
 }
 
 func (eb *EntityBodySet) SetAuxiliary(def defs.SelectedPartDef) {
-	eb.AuxItemSet.setImageSource(def, 0, 0, eb.IsAuxEquipped())
+	eb.AuxItemSet.setImageSource(def, 0, 0, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 
 	if eb.animation != "" {
 		eb.AuxItemSet.setCurrentFrame(eb.currentDirection, eb.animation)
@@ -674,7 +690,7 @@ func (eb *EntityBodySet) SetAuxiliary(def defs.SelectedPartDef) {
 
 func (eb *EntityBodySet) reloadAuxAffectedParts() {
 	// equip body
-	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped())
+	eb.EquipBodySet.load(eb.stretchX, eb.stretchY, eb.IsAuxEquipped(), eb.IsSpearEquipped())
 	// arms
 	eb.ReloadArms()
 }
@@ -717,19 +733,36 @@ func (eb EntityBodySet) IsAuxEquipped() bool {
 	return !eb.AuxItemSet.PartSrc.None
 }
 
+// IsSpearEquipped determines if the current weapon is a spear-style one: a weapon that changes
+// the character's idle arm pose (the weapon arm bent, holding the weapon upright).
+func (eb EntityBodySet) IsSpearEquipped() bool {
+	return eb.spearEquipped
+}
+
 func (eb *EntityBodySet) SetWeapon(weaponDef, weaponFxDef defs.SelectedPartDef) {
 	if weaponDef.None != weaponFxDef.None {
 		logz.Println("SetWeapon", weaponDef.None, "weaponFx:", weaponFxDef.None)
 		logz.Panicln("SetWeapon", "weapon and weaponFx should have the same None value (so they always equip or unequip together)")
 	}
 
-	eb.WeaponSet.setImageSource(weaponDef, 0, 0, eb.IsAuxEquipped())
-	eb.WeaponFxSet.setImageSource(weaponFxDef, 0, 0, eb.IsAuxEquipped())
+	// a spear-style weapon changes the idle arm pose; track it and reload the affected parts
+	// (arms and equipped arms) when it changes, the same way equipping an aux item does
+	spear := !weaponDef.None && weaponDef.SpearIdlePose
+	eb.WeaponSet.setImageSource(weaponDef, 0, 0, eb.IsAuxEquipped(), spear)
+	eb.WeaponFxSet.setImageSource(weaponFxDef, 0, 0, eb.IsAuxEquipped(), spear)
+	if spear != eb.spearEquipped {
+		eb.spearEquipped = spear
+		eb.reloadAuxAffectedParts()
+	}
 }
 
 func (eb *EntityBodySet) RemoveWeapon() {
 	eb.WeaponSet.Remove()
 	eb.WeaponFxSet.Remove()
+	if eb.spearEquipped {
+		eb.spearEquipped = false
+		eb.reloadAuxAffectedParts()
+	}
 }
 
 func (eb EntityBodySet) GetCurrentAnimation() string {
@@ -756,6 +789,9 @@ type PartDefParams struct {
 	OffsetY            int
 
 	CropHairToHead bool
+
+	SpearIdlePose bool          // weapon-specific: holding this weapon changes the idle arm pose (bent weapon arm)
+	AnchorTile     *model.Vec2 // weapon-specific: where the character stands in this part's canvas, as a 16px tile coordinate. nil means the default (tile 1,2).
 }
 
 // NewPartDef creates a new SelectedPartDef, which essentially defines a specific body part's animations, visuals, etc.
@@ -772,6 +808,8 @@ func NewPartDef(params PartDefParams) defs.SelectedPartDef {
 		StretchY:       params.StretchY,
 		OffsetY:        params.OffsetY,
 		CropHairToHead: params.CropHairToHead,
+		SpearIdlePose:  params.SpearIdlePose,
+		AnchorTile:     params.AnchorTile,
 		Animations:     make(map[string]defs.AnimationParams),
 	}
 	// Pre-populate with Skip: true defaults so all animations exist in the map
@@ -802,15 +840,17 @@ func (eb *EntityBodySet) cropHair() {
 	eb.BodySet.validate()
 	eb.HairSet.validate()
 
+	// the head is the content's top tile, which sits bodyContentOffset into the 48x64 body
+	// frame; shift the frame up-left so that tile fills the 16x16 sampling image
 	walkAnim := eb.BodySet.Animations[AnimWalk]
 	leftHead := ebiten.NewImage(config.TileSize, config.TileSize)
-	rendering.DrawImage(leftHead, walkAnim.L[0], 0, 0, 0)
+	rendering.DrawImage(leftHead, walkAnim.L[0], -bodyContentOffsetX, -bodyContentOffsetY, 0)
 	rightHead := ebiten.NewImage(config.TileSize, config.TileSize)
-	rendering.DrawImage(rightHead, walkAnim.R[0], 0, 0, 0)
+	rendering.DrawImage(rightHead, walkAnim.R[0], -bodyContentOffsetX, -bodyContentOffsetY, 0)
 	upHead := ebiten.NewImage(config.TileSize, config.TileSize)
-	rendering.DrawImage(upHead, walkAnim.U[0], 0, 0, 0)
+	rendering.DrawImage(upHead, walkAnim.U[0], -bodyContentOffsetX, -bodyContentOffsetY, 0)
 	downHead := ebiten.NewImage(config.TileSize, config.TileSize)
-	rendering.DrawImage(downHead, walkAnim.D[0], 0, 0, 0)
+	rendering.DrawImage(downHead, walkAnim.D[0], -bodyContentOffsetX, -bodyContentOffsetY, 0)
 
 	cropper := func(a *Animation) {
 		for i, img := range a.L {
@@ -873,20 +913,34 @@ func (eb *EntityBodySet) Draw(screen *ebiten.Image, x, y float64, params DrawBod
 	bodyX := stagingAnchorX - eb.anchorPos.X
 	bodyY := stagingAnchorY - eb.anchorPos.Y
 	// TODO: (2026-11-04) do other parts of this need anchor positions defined? I think a lot of things base their positions on bodyX/Y,
-	// but as of now human characters don't have larger canvas size images, so I don't think we need to worry about adjusting those as long as it stays at 16x32.
-	// as of now, only the wolf entity has a larger canvas for its body (and it only has a body anyway, no other parts)
+	// but the human body tile is now 48x64 with the character centred inside it, and anchorPos places the content area
+	// exactly where it sat when the body canvas was 16x32. Parts drawn from other, smaller tilesets add bodyContentOffset
+	// (see below) to land on the re-centred art.
+	// as of now, the wolf entity has its own larger canvas for its body (and it only has a body anyway, no other parts)
 
 	equipBodyY := bodyY + yOff + eb.getEquipBodyOffsetY()
 	// equipFeetY := bodyY + config.TileSize // equip feet tiles are only 16x16
 	equipFeetY := equipBodyY // equip feet tiles are now 32px tall (same as body)
 
-	eyesY := bodyY + (float64(eb.nonBodyYOffset)) + yOff
-	hairY := bodyY + (float64(eb.nonBodyYOffset)) + yOff
+	// eyes, hair and headwear come from still-16px tilesets, so they need the content offsets
+	// to sit on the re-centred head
+	eyesY := bodyY + bodyContentOffsetY + (float64(eb.nonBodyYOffset)) + yOff
+	hairY := bodyY + bodyContentOffsetY + (float64(eb.nonBodyYOffset)) + yOff
 
-	// TODO: currently weapon frames are 48x64, but in the past I considered a larger 80x80, if needed for things like spears.
-	// change this (weaponX subtract by tilesize*2) if we go back to 80x80 frame size for weapon animations
-	weaponY := bodyY - (config.TileSize) + yOff
-	weaponX := bodyX - (config.TileSize)
+	// weapons, weapon fx and aux items each align their anchor tile with the body's anchor, so
+	// a part whose canvas is a different size than the body's (the spear's 80x80 canvas) still
+	// lines up with the character. Parts on the standard 48x64 canvases leave AnchorTile nil and
+	// draw exactly where they did before: at the body's position, plus the global offset.
+	partPos := func(partSrc defs.SelectedPartDef) (float64, float64) {
+		ax, ay := float64(config.TileSize), float64(config.TileSize*2)
+		if partSrc.AnchorTile != nil {
+			ax, ay = partSrc.AnchorTile.X*float64(config.TileSize), partSrc.AnchorTile.Y*float64(config.TileSize)
+		}
+		return bodyX + eb.anchorPos.X - ax, bodyY + eb.anchorPos.Y - ay + yOff
+	}
+	weaponX, weaponY := partPos(eb.WeaponSet.PartSrc)
+	fxX, fxY := partPos(eb.WeaponFxSet.PartSrc)
+	auxX, auxY := partPos(eb.AuxItemSet.PartSrc)
 
 	// if decreaseHeight is set, only the head-tracking parts (eyes, hair, equip head) shift down,
 	// since the head content was cut 2px lower in the trimmed body frame. everything else stays:
@@ -919,30 +973,36 @@ func (eb *EntityBodySet) Draw(screen *ebiten.Image, x, y float64, params DrawBod
 			}
 		case "eyes":
 			if eb.EyesSet.img != nil {
-				rendering.DrawHSVImage(eb.stagingImg, eb.EyesSet.img, eb.EyesHSV.H, eb.EyesHSV.S, eb.EyesHSV.V, bodyX, eyesY, 0)
+				rendering.DrawHSVImage(eb.stagingImg, eb.EyesSet.img, eb.EyesHSV.H, eb.EyesHSV.S, eb.EyesHSV.V, bodyX+bodyContentOffsetX, eyesY, 0)
 			}
 		case "hair":
 			if eb.HairSet.img != nil {
-				rendering.DrawHSVImage(eb.stagingImg, eb.HairSet.img, eb.HairHSV.H, eb.HairHSV.S, eb.HairHSV.V, bodyX, hairY, 0)
+				rendering.DrawHSVImage(eb.stagingImg, eb.HairSet.img, eb.HairHSV.H, eb.HairHSV.S, eb.HairHSV.V, bodyX+bodyContentOffsetX, hairY, 0)
 			}
 		case "equip_head":
 			if eb.EquipHeadSet.img != nil {
-				rendering.DrawImage(eb.stagingImg, eb.EquipHeadSet.img, bodyX, hairY, 0)
+				rendering.DrawImage(eb.stagingImg, eb.EquipHeadSet.img, bodyX+bodyContentOffsetX, hairY, 0)
 			}
 		case "equip_feet":
 			if eb.EquipFeetSet.img != nil {
 				rendering.DrawImage(eb.stagingImg, eb.EquipFeetSet.img, bodyX, equipFeetY, 0)
 			}
 		case "equip_weapon":
+			// a seated character isn't holding a weapon in their hand, so the weapon and its
+			// fx are simply not drawn for the duration of the sit animation. aux items
+			// (torches, shields) stay visible while seated.
+			if eb.animation == AnimSit {
+				break
+			}
 			if eb.WeaponSet.img != nil {
 				rendering.DrawImage(eb.stagingImg, eb.WeaponSet.img, weaponX, weaponY, 0)
 			}
 			if eb.WeaponFxSet.img != nil {
-				rendering.DrawImage(eb.stagingImg, eb.WeaponFxSet.img, weaponX, weaponY, 0)
+				rendering.DrawImage(eb.stagingImg, eb.WeaponFxSet.img, fxX, fxY, 0)
 			}
 		case "aux":
 			if eb.AuxItemSet.img != nil {
-				rendering.DrawImage(eb.stagingImg, eb.AuxItemSet.img, weaponX, weaponY, 0)
+				rendering.DrawImage(eb.stagingImg, eb.AuxItemSet.img, auxX, auxY, 0)
 			}
 		default:
 			panic("unrecognized part name: " + part)

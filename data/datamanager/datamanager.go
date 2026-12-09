@@ -83,7 +83,12 @@ func NewDataManager() *DataManager {
 	dataman.ItemDefs = NewRegistry("ItemDefs", func(v defs.ItemDef) defs.ItemID { return v.ID }, func(v defs.ItemDef) error { v.Validate(); return nil })
 	dataman.ShopkeeperDefs = NewRegistry("ShopkeeperDefs", func(v *defs.ShopkeeperDef) defs.ShopID { return v.ID }, func(v *defs.ShopkeeperDef) error { return nil })
 	dataman.ShopkeeperStates = NewRegistry("ShopkeeperStates", func(v *state.ShopkeeperState) defs.ShopID { return v.ShopID }, func(v *state.ShopkeeperState) error { return nil })
-	dataman.DialogProfiles = NewRegistry("DialogProfiles", func(v *defs.DialogProfileDef) defs.DialogProfileID { return v.ProfileID }, func(v *defs.DialogProfileDef) error { return nil })
+	dataman.DialogProfiles = NewRegistry("DialogProfiles", func(v *defs.DialogProfileDef) defs.DialogProfileID { return v.ProfileID }, func(v *defs.DialogProfileDef) error {
+		for _, moment := range v.Moments {
+			moment.Validate()
+		}
+		return nil
+	})
 	dataman.DialogProfileStates = NewRegistry("DialogProfileStates", func(v *state.DialogProfileState) defs.DialogProfileID { return v.ProfileID }, func(v *state.DialogProfileState) error { return nil })
 	dataman.DialogTopics = NewRegistry("DialogTopics", func(v *defs.DialogTopic) defs.TopicID { return v.ID }, func(v *defs.DialogTopic) error { v.Validate(); return nil })
 

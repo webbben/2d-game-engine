@@ -3,9 +3,9 @@ package world
 import (
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/entity"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/world/npc"
 )
 
@@ -39,6 +39,8 @@ func (w *World) loadScenario(scenarioDef defs.ScenarioDef) {
 			SpeechBubbleTileset:     config.SpeechBubbleBox.TilesetSrc,
 			SpeechBubbleOriginIndex: config.SpeechBubbleBox.OriginIndex,
 			SpeechBubbleFont:        config.SpeechBubbleFont,
+			QuestManager:            w.Questman,
+			GameDialogContext:       w,
 		}
 		// TODO: should scenario NPCs be able to use world context?
 		n := npc.NewNPC(npcParams, w.Dataman, w.Audioman, w.EventBus, w)

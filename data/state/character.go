@@ -77,6 +77,9 @@ type CharacterState struct {
 	Dead bool
 
 	LeaderID id.CharacterStateID // if set, this character is a follower of another character.
+	// used for giving a follow relationship a specific ID.
+	// Not required, but useful to differentiate different follower relationships, in case a character can be more than one type of follower.
+	FollowID string
 }
 
 // WalkSpeed returns a walking speed, calculated by character stats (chiefly Agility)

@@ -13,17 +13,28 @@ import (
 )
 
 const (
-	AnimDead        = "dead"
-	AnimIdle        = "idle"
-	AnimSit         = "sit"
-	AnimWalk        = "walk"
-	AnimRun         = "run"
-	AnimSlash       = "slash"
-	AnimSlashStart  = "slash-start"
-	AnimSlashFinish = "slash-finish"
-	AnimBackslash   = "backslash"
-	AnimShield      = "shield"
+	AnimDead = "dead"
+	AnimIdle = "idle"
+	AnimSit  = "sit"
+	AnimWalk = "walk"
+	AnimRun  = "run"
 
+	// the melee attack bracket: every melee weapon uses these two, whatever its own attack
+	// looks like. The wind-up pose is held while the attack charges; the finish plays one-shot
+	// once the attack is released. Which frames each of those shows is decided by the part
+	// definitions (a sword's part def points them at the slash columns, a spear's at the stab
+	// columns), so the combat code itself never needs to know which weapon is equipped.
+	AnimMeleeStart  = "melee-start"
+	AnimMeleeFinish = "melee-finish"
+
+	// weapon-specific swing animations. Note: the current combat flow only plays the melee
+	// bracket above -- these are defined and exported for callers that want to trigger a
+	// specific swing style directly (e.g. the character builder's animation preview).
+	AnimSlash     = "slash"
+	AnimBackslash = "backslash"
+	AnimStab      = "stab"
+
+	AnimShield    = "shield"
 	AnimCelebrate = "celebrate"
 )
 
@@ -32,7 +43,7 @@ const (
 // adding a const and adding it to this list. All iteration over animations
 // should use this function.
 func AllAnimations() []string {
-	return []string{AnimIdle, AnimSit, AnimWalk, AnimRun, AnimSlash, AnimSlashStart, AnimSlashFinish, AnimBackslash, AnimShield, AnimDead, AnimCelebrate}
+	return []string{AnimIdle, AnimSit, AnimWalk, AnimRun, AnimSlash, AnimMeleeStart, AnimMeleeFinish, AnimBackslash, AnimStab, AnimShield, AnimDead, AnimCelebrate}
 }
 
 func validateAnimation(anim string) {
@@ -50,11 +61,13 @@ func (eb EntityBodySet) IsAttacking() bool {
 	switch eb.animation {
 	case AnimSlash:
 		return true
-	case AnimSlashStart:
+	case AnimMeleeStart:
 		return true
-	case AnimSlashFinish:
+	case AnimMeleeFinish:
 		return true
 	case AnimBackslash:
+		return true
+	case AnimStab:
 		return true
 	default:
 		return false
@@ -206,7 +219,7 @@ func (a Animation) getFrame(dir byte, animationIndex int) *ebiten.Image {
 // load loads the frames of an animation, given the animation params and other loading options like flipping, stretch, etc.
 //
 // flipRL: set to true to flip and reuse Right frames for the Left direction
-func (a *Animation) load(params defs.AnimationParams, aux, hasUp, flipRL bool, stretchX, stretchY int, trimRows []int) {
+func (a *Animation) load(params defs.AnimationParams, aux, spear, hasUp, flipRL bool, stretchX, stretchY int, trimRows []int) {
 	if params.Name == "" {
 		panic("name is empty")
 	}
@@ -232,7 +245,45 @@ func (a *Animation) load(params defs.AnimationParams, aux, hasUp, flipRL bool, s
 	u := params.TilesUp
 	d := params.TilesDown
 
-	if aux {
+	// aux items (torch, shield) occupy the left hand; a spear-style weapon bends the weapon arm
+	// at idle. The lists fall back so a part that defines no variant keeps its plain frames, and
+	// when both are held but no combined frames exist, the aux pose wins -- it at least keeps the
+	// arm holding the aux item correct.
+	if spear && aux {
+		if len(params.SpearAuxLeft) != 0 {
+			l = params.SpearAuxLeft
+		} else if len(params.AuxLeft) != 0 {
+			l = params.AuxLeft
+		}
+		if len(params.SpearAuxRight) != 0 {
+			r = params.SpearAuxRight
+		} else if len(params.AuxRight) != 0 {
+			r = params.AuxRight
+		}
+		if len(params.SpearAuxUp) != 0 {
+			u = params.SpearAuxUp
+		} else if len(params.AuxUp) != 0 {
+			u = params.AuxUp
+		}
+		if len(params.SpearAuxDown) != 0 {
+			d = params.SpearAuxDown
+		} else if len(params.AuxDown) != 0 {
+			d = params.AuxDown
+		}
+	} else if spear {
+		if len(params.SpearLeft) != 0 {
+			l = params.SpearLeft
+		}
+		if len(params.SpearRight) != 0 {
+			r = params.SpearRight
+		}
+		if len(params.SpearUp) != 0 {
+			u = params.SpearUp
+		}
+		if len(params.SpearDown) != 0 {
+			d = params.SpearDown
+		}
+	} else if aux {
 		// only use different frames for aux if they are defined
 		if len(params.AuxLeft) != 0 {
 			l = params.AuxLeft

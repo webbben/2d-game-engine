@@ -92,17 +92,24 @@ func (mi *ActiveMap) FindObjectsAtPosition(c model.Coords) []*object.Object {
 }
 
 func (mi *ActiveMap) StartDialog(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID) {
+	mi.StartDialogWithResponse(dialogProfileID, charStateID, nil)
+}
+
+// StartDialogWithResponse is StartDialog with an optional opening response. The response replaces
+// the profile's greeting, which is how dialog moments open with a specific authored line.
+func (mi *ActiveMap) StartDialogWithResponse(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID, openingResponse *defs.DialogResponse) {
 	if mi.dialogSession != nil {
 		logz.Panicln("StartDialog", "a dialog session was already active. make sure the previous dialog session was closed (made nil) before starting a new one.")
 	}
 
 	params := dialogv2.DialogSessionParams{
-		CharStateID:   charStateID,
-		ProfileID:     dialogProfileID,
-		BoxTilesetSrc: "boxes/boxes.tsj", // TODO: move this to some params that are passed in? shouldn't be defined here in the engine
-		BoxOriginID:   16,
-		TextFont:      config.DefaultFont,
-		ShowCharInfo:  !mi.InScenario,
+		CharStateID:     charStateID,
+		ProfileID:       dialogProfileID,
+		BoxTilesetSrc:   "boxes/boxes.tsj", // TODO: move this to some params that are passed in? shouldn't be defined here in the engine
+		BoxOriginID:     16,
+		TextFont:        config.DefaultFont,
+		ShowCharInfo:    !mi.InScenario,
+		OpeningResponse: openingResponse,
 	}
 	ds := dialogv2.NewDialogSession(params, mi.eventBus, mi.dataman, mi.screenman, mi.gameCtx, mi.questman, mi.audioman)
 	mi.dialogSession = &ds

@@ -24,6 +24,7 @@ import (
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/object"
 	"github.com/webbben/2d-game-engine/pubsub"
+	"github.com/webbben/2d-game-engine/quest"
 	"github.com/webbben/2d-game-engine/screen"
 	"github.com/webbben/2d-game-engine/ui/overlay"
 	"github.com/webbben/2d-game-engine/world/guard"
@@ -84,6 +85,9 @@ type ActiveMapContext interface {
 	IsLineOfSightBlocked(from, to model.Coords) bool
 
 	StartDialog(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID)
+	// StartDialogWithResponse opens a dialog with a specific opening response instead of the
+	// profile's greeting. Used by event-driven dialog moments.
+	StartDialogWithResponse(dialogProfileID defs.DialogProfileID, charStateID id.CharacterStateID, openingResponse *defs.DialogResponse)
 
 	GetPathfindingSnapshot() [][]int
 }
@@ -137,6 +141,17 @@ type NPC struct {
 	speechBubbleTileset     string
 	speechBubbleOriginIndex int
 	speechBubbleFont        font.Face
+
+	// Dialog moments are the NPC's personality layer: event-driven opportunities to start a dialog
+	// with the player. The durable follower fact remains CharacterState.LeaderID; nothing here is
+	// saved. See moments.go for the evaluation and pending rules.
+	gameDialogCtx          defs.GameDialogContext
+	questman               *quest.QuestManager
+	momentsSetup           bool
+	pendingMoments         []*defs.DialogMomentDef
+	momentInFlight         *defs.DialogMomentDef
+	momentDialogEndSubID   string
+	momentApproachDeadline time.Time
 
 	// subscription IDs for events only listened to when NPC is in active map.
 	// mapped booleans in this map are always expected to be true; to unsubscribe, the value must be removed from the map entirely.
@@ -316,6 +331,12 @@ func (n *NPC) GetCurrentTaskForBgAssist() Task {
 func (n *NPC) PrepareLeaveActiveMap() {
 	n.Entity.ResetActiveMapRuntimeState()
 	n.unsubscribeAll()
+	// Pending required moments intentionally survive a map change so they can fire where the NPC
+	// next becomes active. An in-flight approach/dialog, however, belongs to this map and is gone.
+	n.momentDialogEndSubID = ""
+	n.momentInFlight = nil
+	n.momentApproachDeadline = time.Time{}
+	n.momentsSetup = false
 	n.ActiveMapCtx = nil
 }
 
@@ -414,6 +435,11 @@ type NPCParams struct {
 	SpeechBubbleTileset     string
 	SpeechBubbleOriginIndex int
 	SpeechBubbleFont        font.Face
+
+	// QuestManager and GameDialogContext are used by dialog moments to evaluate dialog conditions
+	// outside of a dialog session. Both are supplied by the world when it builds NPCs.
+	QuestManager      *quest.QuestManager
+	GameDialogContext defs.GameDialogContext
 }
 
 // NewNPC instantiates an NPC for use in a game world or scenario.
@@ -455,12 +481,24 @@ func NewNPC(params NPCParams, dataman *datamanager.DataManager, audioMgr *audio.
 		dialogProfileID = charState.OverrideDialogProfileID
 	}
 
+	gameDialogCtx := params.GameDialogContext
+	if gameDialogCtx == nil {
+		if gdCtx, ok := worldCtx.(defs.GameDialogContext); ok {
+			gameDialogCtx = gdCtx
+		}
+	}
+	if params.QuestManager == nil {
+		logz.Panicln("NewNPC", "quest manager was nil")
+	}
+
 	n := NPC{
 		WorldCtx:          worldCtx,
 		eventBus:          eventBus,
 		Entity:            ent,
 		CharacterStateRef: charState,
 		dialogProfileID:   dialogProfileID,
+		gameDialogCtx:     gameDialogCtx,
+		questman:          params.QuestManager,
 		TaskMGMT: TaskMGMT{
 			taskStateMu: &sync.RWMutex{},
 			Schedule:    scheduleDef,

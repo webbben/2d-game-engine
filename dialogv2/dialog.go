@@ -146,6 +146,11 @@ type DialogSessionParams struct {
 	BoxTilesetSrc string
 	BoxOriginID   int
 	TextFont      font.Face
+
+	// OpeningResponse, when set, is used instead of the profile's greeting. This is how a
+	// DialogMomentDef opens a dialog with a specific authored response (and its effects/NextTopics)
+	// rather than starting at the generic greeting.
+	OpeningResponse *defs.DialogResponse
 }
 
 func NewDialogSession(
@@ -180,9 +185,14 @@ func NewDialogSession(
 
 	ds.dialogSetup(params)
 
-	// when starting a new dialog session, we start with the first greeting from the NPC/DialogProfile
-	firstGreeting := GetGreeting(*ds.ProfileDef, ds.Ctx)
-	ds.ApplyResponse(firstGreeting)
+	// when starting a new dialog session, we start with the first greeting from the NPC/DialogProfile.
+	// A moment, however, already knows the exact response it wants to open with.
+	if params.OpeningResponse != nil {
+		ds.ApplyResponse(*params.OpeningResponse)
+	} else {
+		firstGreeting := GetGreeting(*ds.ProfileDef, ds.Ctx)
+		ds.ApplyResponse(firstGreeting)
+	}
 
 	ds.eventBus.Publish(defs.Event{
 		Type: pubsub.EventDialogStarted,

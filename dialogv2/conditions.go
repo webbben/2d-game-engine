@@ -268,12 +268,18 @@ func (c ConditionOpinion) IsMet(ctx defs.ConditionContext) bool {
 // Dialog profiles can negate it with ConditionNOT to show a "follow me" topic only to free npcs.
 type ConditionFollower struct {
 	LeaderID id.CharacterStateID
+	FollowID string // if checking for a specific type of follow relationship, use this ID.
 }
 
 func (c ConditionFollower) IsMet(ctx defs.ConditionContext) bool {
-	leader := ctx.GetNPCFollowerLeader()
+	leader, followID := ctx.GetNPCFollowerLeader()
 	if c.LeaderID == "" {
 		return leader != ""
+	}
+	if c.FollowID != "" {
+		if c.FollowID != followID {
+			return false
+		}
 	}
 	return leader == c.LeaderID
 }

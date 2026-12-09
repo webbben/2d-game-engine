@@ -77,6 +77,12 @@ type World struct {
 
 	ActiveMap *activemap.ActiveMap
 
+	// previousMapID is the map the player was in before the current one. Captured in setupNewMap
+	// just before the old active map is closed, and carried on EventVisitMap so consumers (dialog
+	// moments especially) can react to the transition itself -- "came FROM the forest" is a fact
+	// only the event knows. Not saved; after a load it is simply empty until the next transition.
+	previousMapID id.MapID
+
 	// tracks which NPCs are in which maps; this is what is checked to determine if an NPC should show up in an ActiveMap or not.
 	MapOccupancy map[id.MapID][]id.CharacterStateID
 
@@ -211,6 +217,8 @@ func (w *World) populateNPCMap() {
 			SpeechBubbleTileset:     config.SpeechBubbleBox.TilesetSrc,
 			SpeechBubbleOriginIndex: config.SpeechBubbleBox.OriginIndex,
 			SpeechBubbleFont:        config.SpeechBubbleFont,
+			QuestManager:            w.Questman,
+			GameDialogContext:       w,
 		}
 		n := npc.NewNPC(npcParams, w.Dataman, w.Audioman, w.EventBus, w)
 		w.NPCs[charID] = n
@@ -306,6 +314,7 @@ func (w *World) EnterMapAtPosition(mapID id.MapID, x, y float64, doTransition bo
 	loadFunc := func(ctx defs.GameContext) {
 		w.setupNewMap(mapID, 0)
 		w.ActiveMap.PlacePlayerAtPosition(w.Player, x, y)
+		w.publishVisitMap()
 
 		// only unpause simulation if we aren't in a scenario (simulation doesn't run in scenarios)
 		if !w.ActiveMap.InScenario {
@@ -328,6 +337,7 @@ func (w *World) EnterMap(mapID id.MapID, playerSpawnIndex int, doTransition bool
 		logz.Println("EnterMap", "start")
 		w.setupNewMap(mapID, playerSpawnIndex)
 		w.ActiveMap.PlacePlayerAtSpawnPoint(w.Player, playerSpawnIndex)
+		w.publishVisitMap()
 
 		// only unpause simulation if we aren't in a scenario (simulation doesn't run in scenarios)
 		if !w.ActiveMap.InScenario {
@@ -359,7 +369,12 @@ func (w *World) setupNewMap(mapID id.MapID, followerSpawnIndex int) {
 	debug.StartTimer("setupNewMap")
 	logz.Println("WORLD", "setting up map:", mapID)
 	if w.ActiveMap != nil {
+		// remember where the player just came from before closing the old map; EventVisitMap
+		// carries this so moment rules can react to the transition, not just the destination
+		w.previousMapID = w.ActiveMap.MapID
 		w.CloseMap()
+	} else {
+		w.previousMapID = ""
 	}
 
 	w.ActiveMap = activemap.NewActiveMap(
@@ -407,6 +422,31 @@ func (w *World) setupNewMap(mapID id.MapID, followerSpawnIndex int) {
 	}
 
 	debug.StopTimer("setupNewMap", false)
+}
+
+// publishVisitMap announces that the active map is fully assembled: regular NPCs and the player's
+// followers are placed, and the player is in the map. This is the event moment rules should
+// subscribe to for location-based behavior.
+//
+// EventVisitMap used to be published at the end of NewActiveMap -- mid construction, before NPCs
+// were even added -- and only worked for NPC-level subscribers by accident of the bus deferring
+// delivery until after the load sequence. Publishing from here makes the event's contract true at
+// the source: the map is finished when it fires.
+func (w *World) publishVisitMap() {
+	if w.ActiveMap == nil {
+		return
+	}
+	w.EventBus.Publish(defs.Event{
+		Type: pubsub.EventVisitMap,
+		Data: map[string]any{
+			"MapID":          w.ActiveMap.MapID,
+			"MapDisplayName": w.ActiveMap.DisplayName,
+			// the map the player just left; empty on the very first map load. This is what makes
+			// "came FROM map X" expressible in a moment's EventEval -- a fact only the transition
+			// itself knows.
+			"FromMapID": w.previousMapID,
+		},
+	})
 }
 
 // IsActiveMapScenario reports whether the current map is running a scripted scenario. Followers use
