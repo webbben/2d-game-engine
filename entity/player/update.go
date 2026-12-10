@@ -33,12 +33,15 @@ func (p Player) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 }
 
 func (p *Player) Update(blockPlayerChanges bool) {
-	if !blockPlayerChanges && p.handleMovement() {
-		p.LastUserInput = time.Now()
-	}
+	// TODO: ensure all input processing is gated by ebiten.IsFocused
+	if ebiten.IsFocused() {
+		if !blockPlayerChanges && p.handleMovement() {
+			p.LastUserInput = time.Now()
+		}
 
-	if !blockPlayerChanges && p.handleActions() {
-		p.LastUserInput = time.Now()
+		if !blockPlayerChanges && p.handleActions() {
+			p.LastUserInput = time.Now()
+		}
 	}
 
 	p.Entity.Update()

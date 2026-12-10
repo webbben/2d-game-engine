@@ -2,6 +2,8 @@ package properties
 
 import (
 	"encoding/json"
+
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 // Property represents a custom property from a Tiled map/tileset JSON file.
@@ -129,6 +131,7 @@ type LightProps struct {
 	MaxBrightness     float64
 	CoreRadiusFactor  float64
 	CanTurnOff        bool
+	LightOffTileID    *int
 }
 
 type WindowProps struct {
@@ -166,6 +169,8 @@ func GetLightProps(p []Property) LightProps {
 			props.CoreRadiusFactor = prop.GetFloatValue()
 		case PropLightCanTurnOff:
 			props.CanTurnOff = prop.GetBoolValue()
+		case PropLightOffID:
+			props.LightOffTileID = utils.Int(prop.GetIntValue())
 		}
 	}
 

@@ -174,10 +174,13 @@ func (obj Object) GetActivateText() string {
 	case TypeItem:
 		return "Pick up"
 	case TypeLight:
-		if obj.Light.On {
-			return "Put out"
+		if obj.Light.CanTurnOff {
+			if obj.Light.On {
+				return "Put out"
+			} else {
+				return "Light"
+			}
 		}
-		return "Light"
 	case TypeSign:
 		return "Read"
 	}
@@ -621,7 +624,7 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 		if !noCollision {
 			o.addDefaultCollision()
 		}
-		o.loadLightObject(allProps)
+		o.loadLightObject(objectInfo)
 	case TypeWindow:
 		if !noCollision {
 			o.addDefaultCollision()

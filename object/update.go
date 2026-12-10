@@ -229,10 +229,19 @@ func (obj *Object) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 		return
 	}
 
-	img := obj.tileData.CurrentFrame
+	var img *ebiten.Image
+
+	// determine which image to show
 	if obj.imgFrameIndex > 0 {
 		img = obj.imgFrames[obj.imgFrameIndex]
+	} else {
+		if obj.Type == TypeLight && !obj.Light.On && obj.Light.LightOffImage != nil {
+			img = obj.Light.LightOffImage
+		} else {
+			img = obj.tileData.CurrentFrame
+		}
 	}
+
 	ops := ebiten.DrawImageOptions{}
 	if obj.PlayerHovering {
 		ops.ColorScale.Scale(1.2, 1.2, 1.2, 1)

@@ -118,6 +118,7 @@ const (
 	PropLightMaxBrightness     = "light_max_brightness"
 	PropLightCoreRadius        = "light_core_radius"
 	PropLightCanTurnOff        = "light_can_turn_off"
+	PropLightOffID             = "light_off_id"
 )
 
 // Window properties
