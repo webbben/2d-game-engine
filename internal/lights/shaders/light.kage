@@ -18,8 +18,9 @@ func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
 	if col.a == 0 {
 		return vec4(0)
 	}
-	closestLightDist := 10000.0
-	closestCoreRadius := 0.0
+	//closestLightDist := 10000.0
+	//closestCoreRadius := 0.0
+	totalCoreInfluence := 0.0
 	pix := dstPos.xy
 	// Accumulate light contributions in one pass
 	total := vec3(0, 0, 0)
@@ -48,17 +49,17 @@ func Fragment(dstPos vec4, srcPos vec2, _ vec4) vec4 {
 
 		total += (att + core) * LightColors[i]
 
-		if core > 0.0 && dist < closestLightDist {
-			closestLightDist = dist
-			closestCoreRadius = coreRadius
-		}
+    // 2026-12-11: changed to tracking totalCoreInfluence because the old technique of basing maxBrightness
+    // on closest core was causing a "black line" to show between lights.
+		totalCoreInfluence += exp(-pow(dist/(coreRadius*2.0), 2.0))
 	}
 
 	// determine brightness cap: MaxBrightness, raised near light cores
 	maxTotal := MaxBrightness
-	if closestCoreRadius > 0.0 {
-		t := smoothstep(0.0, 1.0, clamp(closestLightDist/(closestCoreRadius*2.0), 0.0, 1.0))
-		maxTotal = mix(1.8, MaxBrightness, t)
+	if totalCoreInfluence > 0.0 {
+		t := clamp(totalCoreInfluence, 0.0, 1.0)
+		t = smoothstep(0.0, 1.0, t)
+		maxTotal = mix(MaxBrightness, 1.8, t)
 	}
 
 	// hue-preserving soft clip: scale whole color so peak channel approaches maxTotal
