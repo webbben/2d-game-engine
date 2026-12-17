@@ -30,7 +30,7 @@ type DataManager struct {
 
 	ScenarioDefs Registry[defs.ScenarioID, defs.ScenarioDef]
 
-	ItemDefs Registry[defs.ItemID, defs.ItemDef]
+	ItemDefs Registry[id.ItemID, defs.ItemDef]
 
 	ShopkeeperDefs      Registry[defs.ShopID, *defs.ShopkeeperDef]
 	ShopkeeperStates    Registry[defs.ShopID, *state.ShopkeeperState]
@@ -80,7 +80,7 @@ func NewDataManager() *DataManager {
 	dataman.Emitters = NewRegistry("Emitters", func(ep defs.EmitterParams) string { return ep.ID }, func(ep defs.EmitterParams) error { return nil })
 	dataman.ScenarioDefs = NewRegistry("ScenarioDefs", func(sd defs.ScenarioDef) defs.ScenarioID { return sd.ID }, func(sd defs.ScenarioDef) error { return nil })
 
-	dataman.ItemDefs = NewRegistry("ItemDefs", func(v defs.ItemDef) defs.ItemID { return v.ID }, func(v defs.ItemDef) error { v.Validate(); return nil })
+	dataman.ItemDefs = NewRegistry("ItemDefs", func(v defs.ItemDef) id.ItemID { return v.ID }, func(v defs.ItemDef) error { v.Validate(); return nil })
 	dataman.ShopkeeperDefs = NewRegistry("ShopkeeperDefs", func(v *defs.ShopkeeperDef) defs.ShopID { return v.ID }, func(v *defs.ShopkeeperDef) error { return nil })
 	dataman.ShopkeeperStates = NewRegistry("ShopkeeperStates", func(v *state.ShopkeeperState) defs.ShopID { return v.ShopID }, func(v *state.ShopkeeperState) error { return nil })
 	dataman.DialogProfiles = NewRegistry("DialogProfiles", func(v *defs.DialogProfileDef) defs.DialogProfileID { return v.ProfileID }, func(v *defs.DialogProfileDef) error {

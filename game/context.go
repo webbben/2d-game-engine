@@ -97,7 +97,7 @@ func (g *Game) GetHoverTargetInfo() (*defs.NPCInfo, *defs.ObjectInfo) {
 	return nil, nil
 }
 
-func (g *Game) GetItemDef(itemID defs.ItemID) defs.ItemDef {
+func (g *Game) GetItemDef(itemID id.ItemID) defs.ItemDef {
 	return g.Dataman.ItemDefs.Get(itemID)
 }
 

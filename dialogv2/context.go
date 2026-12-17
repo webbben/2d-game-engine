@@ -263,7 +263,7 @@ func (ctx DialogContext) GetQuestStage(qid id.QuestID) (defs.QuestStageDef, defs
 	return ctx.questman.GetQuestStage(qid)
 }
 
-func (ctx DialogContext) IsItemEquipped(itemID defs.ItemID) bool {
+func (ctx DialogContext) IsItemEquipped(itemID id.ItemID) bool {
 	playerCharState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 	return characterstate.IsItemEquipped(itemID, *playerCharState)
 }
@@ -279,7 +279,7 @@ func (ctx DialogContext) GetDialogNPC() id.CharacterStateID {
 	return ctx.CharStateID
 }
 
-func (ctx DialogContext) PlayerHasItem(itemID defs.ItemID) bool {
+func (ctx DialogContext) PlayerHasItem(itemID id.ItemID) bool {
 	playerState := ctx.dataman.CharacterStates.Get(id.PlayerStateID)
 
 	for _, itemState := range playerState.InventoryItems {

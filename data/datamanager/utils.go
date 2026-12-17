@@ -2,10 +2,11 @@ package datamanager
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/state"
 )
 
-func (dataman *DataManager) NewItemState(itemID defs.ItemID, quantity int) *state.ItemState {
+func (dataman *DataManager) NewItemState(itemID id.ItemID, quantity int) *state.ItemState {
 	if quantity <= 0 {
 		panic("quantity <= 0")
 	}
@@ -18,7 +19,7 @@ func (dataman *DataManager) NewItemState(itemID defs.ItemID, quantity int) *stat
 	return &is
 }
 
-func (dataman *DataManager) GetInitialStateDef(itemID defs.ItemID, quantity int) defs.ItemInitialStateDef {
+func (dataman *DataManager) GetInitialStateDef(itemID id.ItemID, quantity int) defs.ItemInitialStateDef {
 	itemDef := dataman.ItemDefs.Get(itemID)
 	return defs.ItemInitialStateDef{
 		DefID:      itemID,

@@ -7,7 +7,6 @@ import (
 
 type (
 	ItemType string
-	ItemID   string
 )
 
 const (
@@ -27,7 +26,7 @@ const (
 )
 
 type ItemDef struct {
-	ID          ItemID
+	ID          id.ItemID
 	Name        string
 	Description string
 	Type        ItemType
@@ -132,7 +131,7 @@ func (def ItemDef) IsEquipable() bool {
 
 // ItemInitialStateDef is for defining an initial state for an item, for places such as chests or NPC inventories.
 type ItemInitialStateDef struct {
-	DefID      ItemID
+	DefID      id.ItemID
 	Quantity   int
 	Durability float64
 }
@@ -152,4 +151,11 @@ type InitialStandardInventoryDef struct {
 	EquipedAmmo      *ItemInitialStateDef
 	EquipedAuxiliary *ItemInitialStateDef
 	EquipedWeapon    *ItemInitialStateDef
+}
+
+type HarvestYieldDef struct {
+	ID                       string
+	ItemID                   id.ItemID
+	QuantityMin, QuantityMax int
+	RegenDays                *int // if set, this yield will be regenerated after this number of in-game days.
 }

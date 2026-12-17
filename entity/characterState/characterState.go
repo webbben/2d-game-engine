@@ -122,7 +122,7 @@ func SpendMoney(inv *state.StandardInventory, value int, dataman *datamanager.Da
 			continue
 		}
 		itemID := fmt.Sprintf("currency_value_%v", denom)
-		coinsToRemove := dataman.NewItemState(defs.ItemID(itemID), numCoins)
+		coinsToRemove := dataman.NewItemState(id.ItemID(itemID), numCoins)
 		success, remaining := item.RemoveItemFromStandardInventory(inv, *coinsToRemove, dataman)
 		if !success || remaining.Quantity != 0 {
 			logz.Println("SpendMoney", "remaining unpaid coins:", remaining.String())
@@ -138,7 +138,7 @@ func SpendMoney(inv *state.StandardInventory, value int, dataman *datamanager.Da
 				continue
 			}
 			itemID := fmt.Sprintf("currency_value_%v", denom)
-			coinItem := dataman.NewItemState(defs.ItemID(itemID), numCoins)
+			coinItem := dataman.NewItemState(id.ItemID(itemID), numCoins)
 			success, _ := item.AddItemToStandardInventory(inv, *coinItem, dataman)
 			if !success {
 				fmt.Println("failed to add coin to inventory")
@@ -154,7 +154,7 @@ func EarnMoney(inv *state.StandardInventory, value int, dataman *datamanager.Dat
 			continue
 		}
 		itemID := fmt.Sprintf("currency_value_%v", denom)
-		coinItem := dataman.NewItemState(defs.ItemID(itemID), numCoins)
+		coinItem := dataman.NewItemState(id.ItemID(itemID), numCoins)
 		success, _ := item.AddItemToStandardInventory(inv, *coinItem, dataman)
 		if !success {
 			fmt.Println("failed to add coin to inventory")
@@ -323,7 +323,7 @@ func EquipItem(cs *state.CharacterState, i *state.ItemState, dataman *datamanage
 	return true
 }
 
-func IsItemEquipped(itemID defs.ItemID, charState state.CharacterState) bool {
+func IsItemEquipped(itemID id.ItemID, charState state.CharacterState) bool {
 	if itemID == "" {
 		panic("itemID was empty")
 	}

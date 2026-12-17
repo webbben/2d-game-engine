@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/webbben/2d-game-engine/config"
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/entity"
@@ -135,13 +134,13 @@ func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
 					logz.Panicln("CreateNewMapState", "found item object with no embedded tile; it would be invisible in-game")
 				}
 				// confirm item exists
-				defID := defs.ItemID(itemID)
+				defID := id.ItemID(itemID)
 				itemDef := w.Dataman.ItemDefs.Get(defID)
 				mapState.MapItems = append(mapState.MapItems, state.MapItemState{
 					ID:      obj.ID,
 					Dropped: false,
 					ItemState: state.ItemState{
-						DefID:      defs.ItemID(itemID),
+						DefID:      id.ItemID(itemID),
 						Quantity:   1,
 						Durability: itemDef.MaxDurability,
 					},

@@ -89,7 +89,7 @@ type LevelSystemParameters struct {
 }
 
 type WeaponInfo struct {
-	ID         ItemID
+	ID         id.ItemID
 	Condition  float64
 	WeaponType SkillID
 
@@ -117,9 +117,9 @@ type CombatSystemCalc interface {
 	// attack should return the base multiplier of 1.0.
 	PowerAttackMultiplier(chargeDuration time.Duration) float64
 	// Calculates how much damage a ranged weapon does, before armor mitigation.
-	RangedWeaponDamage(weaponID ItemID, condition float64, mult float64, weaponType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealDamage
+	RangedWeaponDamage(weaponID id.ItemID, condition float64, mult float64, weaponType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealDamage
 	// Calculates how much protection a single piece of armor provides.
-	ArmorProtection(armorID ItemID, condition float64, armorType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealProtection
+	ArmorProtection(armorID id.ItemID, condition float64, armorType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealProtection
 	// Performs the final calculation to determine the damage actually dealt to an entity. totalRealProtection is the sum
 	// of all RealProtection values of all worn armor by the defender. The result is post-mitigation damage.
 	CalculateFinalDamage(realDamage RealDamage, totalRealProtection RealProtection) FinalDamage

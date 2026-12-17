@@ -1,8 +1,8 @@
 package path_finding
 
 import (
-	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/data/model"
+	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
 )
 
@@ -51,19 +51,13 @@ func GetAllReachablePositions(start model.Coords, costMap [][]int) []model.Coord
 // FindNearestOpenPosition does a BFS to find the nearest open position to the given position.
 // If the given position is open, then this will just return that position.
 func FindNearestOpenPosition(c model.Coords, distLimit int, costMap [][]int) (model.Coords, bool) {
+	utils.PanicAssert(distLimit > 0, "distLimit must be greater than 0")
 	rows := len(costMap)
-	if rows == 0 {
-		panic("costmap had no rows")
-	}
+	utils.PanicAssert(rows != 0, "costmap had no rows")
 	cols := len(costMap[0])
-	if cols == 0 {
-		panic("costmap had no columns")
-	}
+	utils.PanicAssert(cols != 0, "costmap had no columns")
 	if c.X < 0 || c.Y < 0 || c.X >= cols || c.Y >= rows {
-		panic("given position was outside the bounds of the cost map")
-	}
-	if distLimit <= 0 {
-		panic("distLimit must be greater than 0")
+		logz.PanicCtx("BFS", "given position outside bounds of cost map:", c.String(), "cols:", cols, "rows:", rows)
 	}
 
 	// the positions we haven't explored yet
@@ -81,8 +75,6 @@ func FindNearestOpenPosition(c model.Coords, distLimit int, costMap [][]int) (mo
 
 		closed[current] = true
 
-		logz.Println("BFS", current)
-
 		if costMap[current.Y][current.X] < BlockThreshold {
 			// found an open spot
 			return current, true
@@ -99,18 +91,15 @@ func FindNearestOpenPosition(c model.Coords, distLimit int, costMap [][]int) (mo
 			}
 			// make sure new neighbor option isn't too far away
 			if utils.EuclideanDistCoords(c, neighbor) > float64(distLimit) {
-
-				logz.Println("BFS", "too far away:", neighbor)
 				continue
 			}
-			logz.Println("BFS", "neighbor:", neighbor)
 			open = append(open, neighbor)
 			openSet[neighbor] = true
 		}
 	}
 
 	// no open spot found...
-	logz.Println("BFS", "no spot found")
+	logz.Silent("BFS", "no spot found", c.String(), distLimit)
 	return model.Coords{}, false
 }
 

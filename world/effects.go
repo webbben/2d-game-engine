@@ -15,7 +15,7 @@ import (
 // AddItemEffect adds an item to the player's inventory.
 // TODO: if the player's inventory is full, then the item just appears on the ground next to the player
 type AddItemEffect struct {
-	ItemID   defs.ItemID
+	ItemID   id.ItemID
 	Quantity *int // if unset, defaults to 1. use this to enable giving larger quantities.
 }
 
@@ -32,7 +32,7 @@ func (e AddItemEffect) Apply(ctx defs.WorldEffectContext) {
 }
 
 type RemoveItemEffect struct {
-	ItemID   defs.ItemID
+	ItemID   id.ItemID
 	Quantity *int // defaults to 1
 }
 

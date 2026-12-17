@@ -46,7 +46,7 @@ type GameContext interface {
 }
 
 type DataContext interface {
-	GetItemDef(itemID ItemID) ItemDef
+	GetItemDef(itemID id.ItemID) ItemDef
 }
 
 type SaveFileContext interface {
@@ -96,9 +96,9 @@ type WorldEffectContext interface {
 
 	AddGold(amount int)
 	RemoveGold(amount int)
-	AddItem(itemID ItemID, quantity int)
-	RemoveItem(itemID ItemID, quantity int)
-	DropItemOnGround(itemID ItemID, quantity int, durability float64)
+	AddItem(itemID id.ItemID, quantity int)
+	RemoveItem(itemID id.ItemID, quantity int)
+	DropItemOnGround(itemID id.ItemID, quantity int, durability float64)
 	AddRole(roleID RoleID)
 	RemoveRole(roleID RoleID)
 	GainXP(skillID SkillID, xp int)

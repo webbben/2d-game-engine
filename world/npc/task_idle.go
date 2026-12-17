@@ -50,6 +50,10 @@ func init() {
 }
 
 func (it *IdleTask) SetupActiveState() {
+	if !it.InStartMap() {
+		it.RouteToStartMapSetupActiveState()
+		return
+	}
 	// For the idle task, the active state should just to be placed somewhere in the map.
 	var pos model.Coords
 	startLocation := it.GetDeclaredStartLocation()

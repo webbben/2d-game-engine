@@ -107,11 +107,12 @@ const (
 
 // Light properties (on tiles and objects)
 const (
-	PropLightColorR            = "light_color_r"
-	PropLightColorG            = "light_color_g"
-	PropLightColorB            = "light_color_b"
-	PropLightGlowFactor        = "light_glow_factor"
-	PropLightOffsetY           = "light_offset_y"
+	PropLightColorR     = "light_color_r"
+	PropLightColorG     = "light_color_g"
+	PropLightColorB     = "light_color_b"
+	PropLightGlowFactor = "light_glow_factor"
+	PropLightOffsetY    = "light_offset_y"
+	// TODO: add LightOffsetX for adjusting x position
 	PropLightRadius            = "light_radius"
 	PropLightInnerRadiusFactor = "light_inner_radius_factor"
 	PropLightFlickerInterval   = "light_flicker_interval"

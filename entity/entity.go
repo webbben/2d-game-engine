@@ -590,7 +590,7 @@ func (e *Entity) SyncBodyToState() {
 		panic("character state ref was nil")
 	}
 
-	var actualBodywearID, actualHeadwearID, actualFootwearID, actualAuxID, actualWeaponID defs.ItemID
+	var actualBodywearID, actualHeadwearID, actualFootwearID, actualAuxID, actualWeaponID id.ItemID
 	change := false
 
 	if e.characterStateRef.EquipedBodywear != nil {

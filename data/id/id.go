@@ -15,6 +15,7 @@ type (
 	MapID    string
 	RegionID string
 
+	ItemID string
 	BookID string
 
 	QuestID      string

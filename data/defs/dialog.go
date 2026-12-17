@@ -304,9 +304,9 @@ type ConditionContext interface {
 	CharacterHasRole(id id.CharacterStateID, roleID RoleID) bool
 	GetPlayerGold() int
 	GetNPCDialogProfileID() DialogProfileID
-	IsItemEquipped(itemID ItemID) bool
+	IsItemEquipped(itemID id.ItemID) bool
 	PlayerHasKnowledge(topicID TopicID) bool
-	PlayerHasItem(itemID ItemID) bool
+	PlayerHasItem(itemID id.ItemID) bool
 	GetPlayerSkillLevel(skillID SkillID) int
 	GetPlayerAttributeLevel(attrID AttributeID) int
 	GetOpinionOfPlayer() int

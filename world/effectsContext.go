@@ -52,7 +52,7 @@ func (w *World) GetPlayerInfo() defs.PlayerInfo {
 	return w.Player.GetPlayerInfo()
 }
 
-func (w *World) AddItem(itemID defs.ItemID, quantity int) {
+func (w *World) AddItem(itemID id.ItemID, quantity int) {
 	if quantity <= 0 {
 		logz.Panic("item quantity was <= 0")
 	}
@@ -408,7 +408,7 @@ func (w *World) GetDialogNPC() id.CharacterStateID {
 	return w.ActiveMap.GetDialogNPC()
 }
 
-func (w *World) DropItemOnGround(itemID defs.ItemID, quantity int, durability float64) {
+func (w *World) DropItemOnGround(itemID id.ItemID, quantity int, durability float64) {
 	utils.PanicAssert(itemID != "", "itemID was empty")
 	utils.PanicAssert(quantity > 0, "quantity was <= 0")
 	utils.PanicAssert(w.ActiveMap != nil, "active map is nil")
@@ -465,7 +465,7 @@ func nextRuntimeItemObjID(ms *state.MapState, m tiled.Map) int {
 	return id
 }
 
-func (w *World) RemoveItem(itemID defs.ItemID, quantity int) {
+func (w *World) RemoveItem(itemID id.ItemID, quantity int) {
 	itemState := state.ItemState{
 		DefID:    itemID,
 		Quantity: quantity,

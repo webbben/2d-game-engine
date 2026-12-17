@@ -8,7 +8,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/data/datamanager"
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/logz"
@@ -27,7 +26,7 @@ const (
 )
 
 type Item struct {
-	ItemID defs.ItemID
+	ItemID id.ItemID
 
 	// Dropped mirrors MapItemState for a runtime drop. The map state is the source of truth.
 	Dropped bool
@@ -45,7 +44,7 @@ func (o *Object) loadItemObject(allProps []properties.Property) {
 	if !found {
 		logz.Panic("item didn't have item_id")
 	}
-	itemDef := o.dataman.ItemDefs.Get(defs.ItemID(itemID))
+	itemDef := o.dataman.ItemDefs.Get(id.ItemID(itemID))
 	o.DisplayName = itemDef.Name
 	o.Item.ItemID = itemDef.ID
 

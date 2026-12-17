@@ -42,7 +42,7 @@ func (c ConditionHasGold) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionHasItem struct {
-	ItemID defs.ItemID
+	ItemID id.ItemID
 }
 
 func (c ConditionHasItem) IsMet(ctx defs.ConditionContext) bool {
@@ -174,7 +174,7 @@ func (c ConditionQuestStage) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionItemEquipped struct {
-	ItemID defs.ItemID
+	ItemID id.ItemID
 }
 
 func (c ConditionItemEquipped) IsMet(ctx defs.ConditionContext) bool {

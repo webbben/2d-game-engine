@@ -187,7 +187,7 @@ func (im *ItemMover) Draw(om *overlay.OverlayManager) {
 type ItemMoverUpdateResult struct {
 	OpenBook     bool
 	BookID       id.BookID
-	LastHeldItem defs.ItemID
+	LastHeldItem id.ItemID
 	DropItem     bool
 }
 

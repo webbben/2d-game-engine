@@ -3,14 +3,14 @@ package state
 import (
 	"fmt"
 
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
 // ItemState represents the state of an individual item, or group of same item ID that have been grouped.
 // The state simply tracks the things that can change overtime, like durability for example.
 type ItemState struct {
-	DefID      defs.ItemID
+	DefID      id.ItemID
 	Durability float64
 	Quantity   int // if groupable, then this represents how many of the item have been clustered up (e.g. in an inventory slot)
 }
