@@ -125,15 +125,7 @@ func NewWorld(
 
 	// no need to setup things like lighting or post events; active map doesn't exist yet,
 	// and those things are handled at the time of creating the active map.
-	w.Clock = clock.NewClock(
-		config.HourSpeed,
-		initTime.Hour,
-		initTime.Minute,
-		initTime.Season,
-		initTime.DayOfSeason,
-		initTime.Year,
-		config.DaysInSeason,
-	)
+	w.Clock = clock.NewClock(initTime)
 
 	// Let the crash reporter dump the active map's state alongside any crash report. Registered here rather
 	// than in the active map package because this is the only place that holds the current map, and it also
@@ -236,7 +228,7 @@ func (w *World) assignGuardPosts() {
 	w.GuardSystemManager.ResetAllAssignments()
 
 	// map roleIDs to their guard system ID
-	guardSystemIDs := make(map[defs.RoleID]id.GuardSystemID)
+	guardSystemIDs := make(map[id.RoleID]id.GuardSystemID)
 	for sysID, sys := range w.Dataman.GuardSystemDefs.All() {
 		guardSystemIDs[sys.RoleID] = sysID
 	}
@@ -403,7 +395,7 @@ func (w *World) setupNewMap(mapID id.MapID, followerSpawnIndex int) {
 	// initialize day light and send out hour event
 	// skip NPC check since that is handled below in the NPC loading functions
 	currentTime := w.Clock.GetCurrentGameTime()
-	w.OnHourChange(currentTime.Hour, true, true, true)
+	w.OnHourChange(currentTime.Hour(), true, true, true)
 
 	// figure out which NPCs should be added to the map
 	// check if a scenario should be loaded into the map
@@ -578,8 +570,8 @@ func (w *World) OnHourChange(hour int, skipFade, skipNpcCheck, postEvent bool) {
 		panic("invalid hour")
 	}
 	currentTime := w.Clock.GetCurrentGameTime()
-	if hour != currentTime.Hour {
-		logz.Println("OnHourChange", hour, "gameTime hour:", currentTime.Hour)
+	if hour != currentTime.Hour() {
+		logz.Println("OnHourChange", hour, "gameTime hour:", currentTime.Hour())
 		logz.Panicln("OnHourChange", "given hour doesn't match actual game time")
 	}
 
@@ -712,7 +704,7 @@ func (w *World) OnEvent(e defs.Event) {
 		if w.ActiveMap == nil {
 			logz.Panicln("SysShowScreen", "received show screen event, but active map is nil!")
 		}
-		screenID, ok := e.Data["screen_id"].(defs.ScreenID)
+		screenID, ok := e.Data["screen_id"].(id.ScreenID)
 		if !ok {
 			logz.Println("SysShowScreen", e.Data)
 			logz.Panicln("SysShowScreen", "screen_id data not found.")

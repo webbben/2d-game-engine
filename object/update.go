@@ -1,7 +1,6 @@
 package object
 
 import (
-	"slices"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -32,6 +31,11 @@ type ObjectUpdateResult struct {
 	// Items
 
 	PickedUpItemObjID int // if an item was picked up, the object ID is set here (which can be used to get the item state from the active map)
+
+	// Harvest
+
+	HarvestItemID       id.ItemID
+	HarvestItemQuantity int // if an object was harvested, the result is stored here
 }
 
 // Update : blockChanges is just to make sure that no actual changes occur; but, animation changes and stuff can continue.
@@ -47,11 +51,14 @@ func (obj *Object) Update(blockChanges bool, hovering bool) ObjectUpdateResult {
 
 	switch obj.Type {
 	case TypeDoor:
-		// if a door is a step activation type, it can cause repeated door opening actions unless blocked.
+		// step-activated doors auto-open when the player steps on them, so
+		// blockChanges (cutscenes, etc.) must suppress the door logic itself.
 		if !blockChanges {
 			return obj.updateDoor()
 		}
 	case TypeGate:
+		// gate and container updates only step their open/close animations,
+		// so they run even while changes are blocked (animations are allowed).
 		return obj.updateGate()
 	case TypeContainer:
 		return obj.updateContainer()
@@ -96,13 +103,13 @@ func (obj *Object) Update(blockChanges bool, hovering bool) ObjectUpdateResult {
 	return ObjectUpdateResult{}
 }
 
-func (obj Object) distToPlayer() float64 {
+func (obj *Object) distToPlayer() float64 {
 	r1 := obj.World.GetPlayerRect()
 	r2 := obj.GetRect()
 	return utils.EuclideanDistCenter(r1, r2)
 }
 
-func (obj Object) getVolumeDistFactor(maxVol float64, maxDist float64) float64 {
+func (obj *Object) getVolumeDistFactor(maxVol float64, maxDist float64) float64 {
 	if maxVol == 0 {
 		maxVol = 0.5
 	}
@@ -130,22 +137,14 @@ func (obj *Object) Activate(fromX, fromY float64, params ObjectActivationParams)
 	logz.Println("Activate Object", "attempting to activate object:", obj.ID, obj.Type, "activated by:", params.ActivatorID)
 
 	// check if object is locked, and if so, ensure the character has the keys
-	if obj.lockID != "" {
-		// check the lock state from the map state
-		mapState := obj.dataman.MapStates.Get(obj.mapID)
-		lockState := mapState.MapLocks[obj.lockID]
-		if !lockState.Unlocked {
-			// check if the NPC/player activating the door has the key
-			if !slices.Contains(params.LockIDs, obj.lockID) {
-				// door is locked; cannot enter
-				// only play it if the player is locked out, not NPCs
-				if config.LockedSfx != "" && params.ActivatorID == id.PlayerStateID {
-					obj.AudioMgr.PlaySound(config.LockedSfx, 0.5, audio.PlaySoundParams{})
-				}
-				return ObjectUpdateResult{}
-			}
-			// we have the key to the lock; so can proceed
+	// (shares the lock-access check with CanBeOpenedBy, so the two can't drift)
+	if obj.lockID != "" && !obj.hasLockAccess(params.LockIDs) {
+		// door is locked; cannot enter
+		// only play it if the player is locked out, not NPCs
+		if config.LockedSfx != "" && params.ActivatorID == id.PlayerStateID {
+			obj.AudioMgr.PlaySound(config.LockedSfx, 0.5, audio.PlaySoundParams{})
 		}
+		return ObjectUpdateResult{}
 	}
 
 	obj.eventBus.Publish(defs.Event{
@@ -175,11 +174,13 @@ func (obj *Object) Activate(fromX, fromY float64, params ObjectActivationParams)
 		return obj.activateSign()
 	case TypeItem:
 		return obj.activateItem()
+	case TypeHarvest:
+		return obj.activateHarvest()
 	}
 	return ObjectUpdateResult{}
 }
 
-func (obj Object) collidesWithEntityOrObject() bool {
+func (obj *Object) collidesWithEntityOrObject() bool {
 	return obj.World.RectCollidesWithOthers(obj.GetRect(), "", obj.ID)
 }
 
@@ -229,16 +230,22 @@ func (obj *Object) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 		return
 	}
 
-	var img *ebiten.Image
+	img := obj.tileData.CurrentFrame
 
 	// determine which image to show
 	if obj.imgFrameIndex > 0 {
 		img = obj.imgFrames[obj.imgFrameIndex]
 	} else {
-		if obj.Type == TypeLight && !obj.Light.On && obj.Light.LightOffImage != nil {
-			img = obj.Light.LightOffImage
-		} else {
-			img = obj.tileData.CurrentFrame
+		switch obj.Type {
+		case TypeLight:
+			if !obj.Light.On && obj.Light.LightOffImage != nil {
+				img = obj.Light.LightOffImage
+			}
+		case TypeHarvest:
+			if obj.Harvest.harvested {
+				utils.PanicAssert(obj.Harvest.harvestedFrame != nil, "harvested frame was nil")
+				img = obj.Harvest.harvestedFrame
+			}
 		}
 	}
 

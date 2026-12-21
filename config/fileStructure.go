@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils/files"
@@ -79,7 +78,7 @@ func saveFilesPath() string {
 	return p
 }
 
-func getPlayerSaveDir(uniquePlayerID defs.UniquePlayerID) string {
+func getPlayerSaveDir(uniquePlayerID id.UniquePlayerID) string {
 	return filepath.Join(saveFilesPath(), string(uniquePlayerID))
 }
 
@@ -87,12 +86,12 @@ func GetAllSaveDirs() []string {
 	return files.GetListOfDirs(saveFilesPath(), true)
 }
 
-func ResolveSaveFilePath(uniquePlayerID defs.UniquePlayerID, filename string) string {
+func ResolveSaveFilePath(uniquePlayerID id.UniquePlayerID, filename string) string {
 	saveDir := getPlayerSaveDir(uniquePlayerID)
 	return filepath.Join(saveDir, filename)
 }
 
-func EnsurePlayerSaveDirExists(uniquePlayerID defs.UniquePlayerID) {
+func EnsurePlayerSaveDirExists(uniquePlayerID id.UniquePlayerID) {
 	saveDir := getPlayerSaveDir(uniquePlayerID)
 	if !FileExists(saveDir) {
 		err := os.MkdirAll(saveDir, os.ModePerm)

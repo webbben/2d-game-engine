@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
@@ -33,13 +34,86 @@ const (
 
 	TypeSign defs.ObjectType = "SIGN" // a sign that you can read (opens a BookDef)
 
-	TypeItem  defs.ObjectType = "ITEM"
-	TypeBed   defs.ObjectType = "BED"
-	TypeChair defs.ObjectType = "CHAIR"
+	TypeItem    defs.ObjectType = "ITEM"
+	TypeHarvest defs.ObjectType = "HARVEST"
+	TypeBed     defs.ObjectType = "BED"
+	TypeChair   defs.ObjectType = "CHAIR"
 
 	TypeTaskArea  defs.ObjectType = "TASK_AREA"
 	TypeGuardPost defs.ObjectType = "GUARD_POST"
 )
+
+// Do not use directly; call AllTypes instead of this. This is just the backing slice, but we want to make sure
+// the values are filled in by what's set in typeMetas (without having to iterate on each call everytime)
+var _allTypes = []defs.ObjectType{}
+
+func AllTypes() []defs.ObjectType {
+	if len(_allTypes) == 0 {
+		// haven't derived from typeMetas yet, so do that now
+		for objType := range typeMetas {
+			_allTypes = append(_allTypes, objType)
+		}
+	}
+	return _allTypes
+}
+
+func IsValidType(typeName string) bool {
+	objType := defs.ObjectType(typeName)
+	return slices.Contains(AllTypes(), objType)
+}
+
+// typeMeta holds the static, per-type metadata that used to live in scattered
+// per-type switches (activatable/hoverable lists, action text fallbacks, lock
+// eligibility, collision defaults, display name fallbacks). Every object type
+// must have a row here: a missing row panics at lookup, so a new type can't
+// silently miss a capability decision the way HARVEST did in IsActivatable.
+type typeMeta struct {
+	// can the player or an NPC activate (interact with) this object type?
+	activatable bool
+	// can the mouse hover/target this object type?
+	hoverable bool
+	// fallback action text. dynamic cases (gate open/close, light on/off) are
+	// still handled in GetActivateText; objects can also override with the
+	// action_text property.
+	actionText string
+	// add the default collision rect at load, unless the object has a
+	// no_collision property. Types that manage their own collision in
+	// LoadObject (door, gate) keep this false.
+	defaultCollision bool
+	// can a lock be placed on this object type? LoadObject panics on a locked
+	// object of a non-lockable type.
+	lockable bool
+	// fallback display name for objects without a display_name property
+	displayName string
+}
+
+var typeMetas = map[defs.ObjectType]typeMeta{
+	TypeDoor:       {activatable: true, hoverable: true, actionText: "Enter", lockable: true, defaultCollision: true},
+	TypeGate:       {activatable: true, hoverable: true, lockable: true, displayName: "Gate", defaultCollision: true},
+	TypeSpawnPoint: {},
+	TypeLight:      {activatable: true, hoverable: true, defaultCollision: true},
+	TypeWindow:     {defaultCollision: true},
+	TypeContainer:  {activatable: true, hoverable: true, actionText: "Open", defaultCollision: true, lockable: true},
+	TypeMisc:       {defaultCollision: true},
+	TypeCollision:  {},
+	TypeSign:       {activatable: true, hoverable: true, actionText: "Read", defaultCollision: true},
+	TypeItem:       {activatable: true, hoverable: true, actionText: "Pick up"},
+	TypeHarvest:    {activatable: true, hoverable: true, actionText: "Harvest"},
+	TypeBed:        {activatable: true, hoverable: true, actionText: "Sleep", displayName: "Bed"},
+	TypeChair:      {activatable: true, hoverable: true, actionText: "Sit", defaultCollision: true, displayName: "Chair"},
+	TypeTaskArea:   {},
+	TypeGuardPost:  {},
+}
+
+// getMeta returns the metadata row for an object type, panicking if the type
+// has no row - a type without metadata is an unfinished type.
+func getMeta(t defs.ObjectType) typeMeta {
+	meta, exists := typeMetas[t]
+	if !exists {
+		logz.Panicln("typeMetas", "no metadata row for object type:", t)
+	}
+	return meta
+}
 
 type Object struct {
 	eventBus *pubsub.EventBus
@@ -47,6 +121,9 @@ type Object struct {
 
 	Name        string // most objects don't actually have a Name defined in Tiled, but keeping this field anyway.
 	DisplayName string
+	// optional per-object override of the type's action text (the action_text
+	// property); set at load, read by GetActivateText
+	actionTextOverride string
 
 	targetedByNPC id.CharacterStateID // if set, this means an NPC is currently trying to come and activate this object.
 
@@ -60,7 +137,7 @@ type Object struct {
 	// Ownership and roles - determines who can use objects such as beds and chairs.
 
 	OwnerID id.CharacterStateID // ID of character who owns this object
-	RoleID  defs.RoleID         // ID of role that owns or is assigned to this object
+	RoleID  id.RoleID           // ID of role that owns or is assigned to this object
 
 	// some confusing object render order stuff
 
@@ -99,6 +176,7 @@ type Object struct {
 	Chair      Chair
 	SpawnPoint SpawnPoint
 	Item       Item
+	Harvest    Harvest
 
 	Emitter        *particle.Emitter
 	emitterOffsetY float64
@@ -110,12 +188,12 @@ type Object struct {
 	AudioMgr *audio.AudioManager
 	dataman  *datamanager.DataManager
 
-	ambientSoundID         defs.SoundID
+	ambientSoundID         id.SoundID
 	ambientSoundPlaybackID audio.PlaybackID
 }
 
 // Destroy handles cleanup when a map closes
-func (obj Object) Destroy() {
+func (obj *Object) Destroy() {
 	for _, subID := range obj.subIDs {
 		obj.eventBus.Unsubscribe(subID)
 	}
@@ -123,24 +201,14 @@ func (obj Object) Destroy() {
 	obj.AudioMgr.Stop(obj.ambientSoundPlaybackID)
 }
 
-func (obj Object) GetDisplayName() string {
+func (obj *Object) GetDisplayName() string {
 	if obj.DisplayName != "" {
 		return obj.DisplayName
 	}
-
-	switch obj.Type {
-	case TypeChair:
-		return "Chair"
-	case TypeBed:
-		return "Bed"
-	case TypeGate:
-		return "Gate"
-	}
-
-	return ""
+	return getMeta(obj.Type).displayName
 }
 
-func (obj Object) GetInfo() defs.ObjectInfo {
+func (obj *Object) GetInfo() defs.ObjectInfo {
 	return defs.ObjectInfo{
 		ID:           obj.ID,
 		DisplayName:  obj.GetDisplayName(),
@@ -150,45 +218,34 @@ func (obj Object) GetInfo() defs.ObjectInfo {
 	}
 }
 
-func (obj Object) GetActivateText() string {
+func (obj *Object) GetActivateText() string {
 	if !obj.IsActivatable() {
 		return ""
 	}
-
-	// TODO: add custom activation text property in tiled
+	// per-object override via the action_text property in Tiled
+	if obj.actionTextOverride != "" {
+		return obj.actionTextOverride
+	}
 
 	switch obj.Type {
-	case TypeBed:
-		return "Sleep"
-	case TypeChair:
-		return "Sit"
 	case TypeGate:
 		if obj.Gate.IsOpen() {
 			return "Close"
 		}
 		return "Open"
-	case TypeDoor:
-		return "Enter"
-	case TypeContainer:
-		return "Open"
-	case TypeItem:
-		return "Pick up"
 	case TypeLight:
 		if obj.Light.CanTurnOff {
 			if obj.Light.On {
 				return "Put out"
-			} else {
-				return "Light"
 			}
+			return "Light"
 		}
-	case TypeSign:
-		return "Read"
 	}
 
-	return ""
+	return getMeta(obj.Type).actionText
 }
 
-func (obj Object) IsHovering(x, y int) bool {
+func (obj *Object) IsHovering(x, y int) bool {
 	if !obj.IsHoverable() {
 		return false
 	}
@@ -210,32 +267,36 @@ func (obj *Object) ClearTargetingNPC() {
 	obj.targetedByNPC = ""
 }
 
-func (obj Object) GetTargetingNPC() id.CharacterStateID {
+func (obj *Object) GetTargetingNPC() id.CharacterStateID {
 	return obj.targetedByNPC
 }
 
-func (obj Object) GetLockID() string {
+func (obj *Object) GetLockID() string {
 	return obj.lockID
 }
 
 // CanBeOpenedBy reports whether a character holding the given lock IDs can get through this object once
 // it is closed: either the object isn't locked, the map's lock is already unlocked, or the character
-// carries a key for it. Mirrors the check in Activate so the two can't drift apart.
+// carries a key for it. Shares the lock-access check with Activate so the two can't drift apart.
 //
 // This answers "does the character have the means", not "will opening succeed right now": Activate also
 // refuses when something is blocking the object (including the character itself), which is a transient
 // condition that can't be determined from here.
-func (obj Object) CanBeOpenedBy(lockIDs []string) bool {
+func (obj *Object) CanBeOpenedBy(lockIDs []string) bool {
+	return obj.hasLockAccess(lockIDs)
+}
+
+// hasLockAccess is the single lock-access check used by both CanBeOpenedBy and Activate:
+// an object with no lock, an already-unlocked map lock, or a carried key all grant access.
+func (obj *Object) hasLockAccess(lockIDs []string) bool {
 	if obj.lockID == "" {
 		return true
 	}
-	if obj.dataman.MapStates.Get(obj.mapID).MapLocks[obj.lockID].Unlocked {
-		return true
-	}
-	return slices.Contains(lockIDs, obj.lockID)
+	lockState := obj.dataman.MapStates.Get(obj.mapID).MapLocks[obj.lockID]
+	return lockState.Unlocked || slices.Contains(lockIDs, obj.lockID)
 }
 
-func (obj Object) IsCurrentlyActivating() bool {
+func (obj *Object) IsCurrentlyActivating() bool {
 	switch obj.Type {
 	case TypeGate:
 		return obj.Gate.changingState
@@ -245,7 +306,7 @@ func (obj Object) IsCurrentlyActivating() bool {
 }
 
 // GetRect is general purpose function to get the rect that this object occupies in the map. does not scale the values.
-func (obj Object) GetRect() model.Rect {
+func (obj *Object) GetRect() model.Rect {
 	if obj.IsCollidable(false) {
 		return obj.collisionRect
 	}
@@ -258,7 +319,7 @@ func (obj Object) GetRect() model.Rect {
 }
 
 // GetDrawRect gets the rect that represents where the object is on the screen, as drawn. useful for detecting things like mouseclicks.
-func (obj Object) GetDrawRect() model.Rect {
+func (obj *Object) GetDrawRect() model.Rect {
 	return model.NewRect(obj.DrawX, obj.DrawY, float64(obj.Width)*config.GameScale, float64(obj.Height)*config.GameScale)
 }
 
@@ -267,7 +328,7 @@ func (obj Object) GetDrawRect() model.Rect {
 // toPlayer: set to true if the caller checking for a collision is the player. There is an edge case where the player won't collide,
 // but other entities do collide. For the strictest and generally most "correct" result, set to false unless you are explicitly trying to check for collisions
 // for player movement.
-func (obj Object) IsCollidable(toPlayer bool) bool {
+func (obj *Object) IsCollidable(toPlayer bool) bool {
 	if obj.Type == TypeGate {
 		if obj.Gate.IsOpen() {
 			return false
@@ -284,52 +345,31 @@ func (obj Object) IsCollidable(toPlayer bool) bool {
 }
 
 // BlocksVisibility determines if this object should block visibility for entities trying to look through it
-func (obj Object) BlocksVisibility() bool {
+func (obj *Object) BlocksVisibility() bool {
 	return obj.IsCollidable(false) && !obj.seeThrough
 }
 
-func (obj Object) IsActivatable() bool {
-	switch obj.Type {
-	case TypeDoor:
-		return true
-	case TypeGate:
-		return true
-	case TypeLight:
-		return true
-	case TypeContainer:
-		return true
-	case TypeBed:
-		return true
-	case TypeChair:
-		return true
-	case TypeSign:
-		return true
-	case TypeItem:
-		return true
-	default:
-		return false
-	}
+// IsActivatable reports whether this object type can be activated (interacted with)
+// by the player or an NPC. Static per-type metadata; see typeMetas.
+func (obj *Object) IsActivatable() bool {
+	return getMeta(obj.Type).activatable
 }
 
 // IsHoverable determines if an object can be "hovered" on by the mouse.
 // If an object is hoverable, then it can be targeted by the player in a map (at least in terms of getting its info)
-func (obj Object) IsHoverable() bool {
-	switch obj.Type {
-	case TypeGate, TypeLight, TypeContainer, TypeChair, TypeBed, TypeDoor, TypeItem, TypeSign:
-		return true
-	default:
-		return false
-	}
+// Static per-type metadata; see typeMetas.
+func (obj *Object) IsHoverable() bool {
+	return getMeta(obj.Type).hoverable
 }
 
-func (obj Object) Collides(other model.Rect) model.IntersectionResult {
+func (obj *Object) Collides(other model.Rect) model.IntersectionResult {
 	if !obj.IsCollidable(false) {
 		return model.IntersectionResult{}
 	}
 	return obj.collisionRect.IntersectionArea(other)
 }
 
-func (obj Object) Y() float64 {
+func (obj *Object) Y() float64 {
 	if obj.OnTopOfObjID != -1 {
 		return obj.CustomY
 	}
@@ -339,18 +379,18 @@ func (obj Object) Y() float64 {
 	return bottomY + float64(obj.zOffset)
 }
 
-func (obj Object) X() float64 {
+func (obj *Object) X() float64 {
 	return obj.xPos
 }
 
 // Pos returns the logical position on the map; i.e. the top left corner of the object.
-func (obj Object) Pos() (x, y float64) {
+func (obj *Object) Pos() (x, y float64) {
 	return obj.xPos, obj.yPos
 }
 
 // TilePos gets the coordinates of the actual tile this object primarily lies in.
 // Gets the tile position of the center of the collision rect; so this is a good representation of where the object "really is".
-func (obj Object) TilePos() model.Coords {
+func (obj *Object) TilePos() model.Coords {
 	return utils.GetTilePosOfRectCenter(obj.GetRect())
 }
 
@@ -361,6 +401,11 @@ type WorldContext interface {
 
 	// Used for checking if an object like a gate has other entities colliding with it
 	RectCollidesWithOthers(r model.Rect, excludeEntID string, excludeObjID int) bool
+
+	// Lets object logic read the current in-game time, e.g. to schedule state changes
+	// (like harvest regeneration). Read-only by design; effects that reach beyond the map
+	// (like giving the player an item) should go through ObjectUpdateResult instead.
+	GetCurrentGameTime() clock.GameTime
 }
 
 type SpawnPoint struct {
@@ -513,29 +558,81 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 		logz.Panicln("Object", "no object type property found. ID:", obj.ID, "obj coords:", obj.X, obj.Y)
 	}
 	o.Type = objType
+	// a type without a metadata row is an unfinished type; fail here, not mid-gameplay
+	meta := getMeta(o.Type)
 
+	o.loadSharedProps(allProps)
+
+	noCollision, _ := properties.GetBoolProperty(properties.PropNoCollision, allProps)
+
+	// default collision comes from the type's metadata row; door and gate
+	// manage their own (always / never-missing) collision in the switch below
+	if !noCollision && meta.defaultCollision {
+		o.addDefaultCollision()
+	}
+
+	switch o.Type {
+	case TypeDoor:
+		// doors always get the default collision rect: step-activated doors
+		// are excluded for the player via IsCollidable's toPlayer check, not here.
+		utils.PanicAssert(!noCollision, "door object had noCollision set")
+		o.loadDoorObject(allProps)
+	case TypeGate:
+		utils.PanicAssert(!noCollision, "gate object had noCollision set")
+		o.loadGateObject(allProps)
+	case TypeSpawnPoint:
+		o.loadSpawnObject(allProps)
+	case TypeLight:
+		o.loadLightObject(objectInfo)
+	case TypeWindow:
+		o.loadWindowObject(allProps)
+	case TypeContainer:
+		o.loadContainerObject(allProps)
+	case TypeChair:
+		o.loadChairObject(allProps)
+	case TypeTaskArea:
+		o.loadTaskAreaObject(allProps)
+	case TypeItem:
+		o.loadItemObject(allProps)
+	case TypeHarvest:
+		o.loadHarvestObject(objectInfo)
+	case TypeSign:
+		o.loadSignObject(allProps)
+	}
+
+	o.loadGlobal(allProps)
+
+	return o
+}
+
+// loadSharedProps parses the object properties that apply to every object
+// type: display name, custom action text, locks, render stacking, collision
+// dimensions, ownership/roles, particle emitters, and ambient sound.
+func (o *Object) loadSharedProps(allProps []properties.Property) {
 	// display name
 	if displayName, found := properties.GetStringProperty(properties.PropDisplayName, allProps); found {
 		o.DisplayName = displayName
 	}
+	// custom action text (overrides the type's default in GetActivateText)
+	if actionText, found := properties.GetStringProperty(properties.PropActionText, allProps); found {
+		o.actionTextOverride = actionText
+	}
 
 	// check if there's a lock; all locks have a lock level defined, but some don't come with lock IDs
-	if _, found = properties.GetIntProperty(properties.PropLockLevel, allProps); found {
+	if _, found := properties.GetIntProperty(properties.PropLockLevel, allProps); found {
+		if !getMeta(o.Type).lockable {
+			logz.Panicln("Object", "cannot put lock on object type:", o.Type)
+		}
 		lockID, found := properties.GetStringProperty(properties.PropLockID, allProps)
 		if !found {
 			lockID = GetDefaultLockID(o.ID)
 		}
 		// confirm that this lockID is in the map state
-		mapState := dataman.MapStates.Get(mapID)
+		mapState := o.dataman.MapStates.Get(o.mapID)
 		if _, exists := mapState.MapLocks[lockID]; !exists {
-			logz.Panicln("LoadObject", "lock ID not found in map state:", lockID, "mapID:", mapID)
+			logz.Panicln("LoadObject", "lock ID not found in map state:", lockID, "mapID:", o.mapID)
 		}
-		switch o.Type {
-		case TypeContainer, TypeDoor, TypeGate:
-			o.lockID = lockID
-		default:
-			logz.Panicln("Object", "cannot put lock on object type:", o.Type)
-		}
+		o.lockID = lockID
 	}
 
 	// check for render order stuff
@@ -548,15 +645,14 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 		// once all objects have been loaded, we will come back and set the customY value to ensure this renders ontop of the other object
 	}
 
-	// other flags set in objects
-	noCollision, _ := properties.GetBoolProperty(properties.PropNoCollision, allProps)
+	// collision dimensions
 	collisionHeight, found := properties.GetIntProperty(properties.PropCollisionHeight, allProps)
 	if found {
 		if collisionHeight*config.TileSize > o.Height {
-			logz.Panicln("Object", "collision height property is too tall for object. collision_height:", collisionHeight, "objID:", obj.ID)
+			logz.Panicln("Object", "collision height property is too tall for object. collision_height:", collisionHeight, "objID:", o.ID)
 		}
 		if collisionHeight <= 1 {
-			logz.Panicln("Object", "collision_height property set, but it was <= 1 (shouldn't set to 1, since that's default...):", collisionHeight, "objID:", obj.ID)
+			logz.Panicln("Object", "collision_height property set, but it was <= 1 (shouldn't set to 1, since that's default...):", collisionHeight, "objID:", o.ID)
 		}
 		o.collisionHeight = collisionHeight
 	}
@@ -581,16 +677,16 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 	}
 	roleID, found := properties.GetStringProperty(properties.PropRoleID, allProps)
 	if found {
-		o.RoleID = defs.RoleID(roleID)
+		o.RoleID = id.RoleID(roleID)
 	}
 	if o.OwnerID != "" && o.RoleID != "" {
-		logz.Panicln("LoadObject", "object has both an owner and role ID; this can cause problems with NPCs correctly identifying who should use this object. only set one of these.")
+		logz.Panicln("LoadObject", "object has both an owner and role ID; this can cause problems with NPCs correctly identifying who should use this object. only set one.")
 	}
 
 	// check for emitter
 	emitterID, found := properties.GetStringProperty(properties.PropEmitterID, allProps)
 	if found {
-		emitterParams := dataman.Emitters.Get(emitterID)
+		emitterParams := o.dataman.Emitters.Get(emitterID)
 		o.Emitter = particle.NewEmitter(emitterParams)
 		emitterOffsetY, found := properties.GetIntProperty(properties.PropEmitterOffsetY, allProps)
 		if found {
@@ -601,66 +697,12 @@ func LoadObject(obj tiled.Object, m tiled.Map, audioMgr *audio.AudioManager, dat
 	// ambient sound
 	ambientSoundID, found := properties.GetStringProperty(properties.PropSoundAmbient, allProps)
 	if found {
-		o.ambientSoundID = defs.SoundID(ambientSoundID)
+		o.ambientSoundID = id.SoundID(ambientSoundID)
 		// Note: don't play the sound here, because LoadObject may be called asynchronously/outside of the main update thread
 	}
-
-	// load data for specific object type
-	switch o.Type {
-	case TypeDoor:
-		// even though step-activated doors are not a collision for the player, we should add the default collision
-		// rect to this object. the player can ignore this with the IsCollidable param.
-		o.addDefaultCollision()
-		o.loadDoorObject(allProps)
-	case TypeSpawnPoint:
-		o.loadSpawnObject(allProps)
-	case TypeGate:
-		if noCollision {
-			panic("gate object has no collision property?")
-		}
-		o.addDefaultCollision()
-		o.loadGateObject(allProps)
-	case TypeLight:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-		o.loadLightObject(objectInfo)
-	case TypeWindow:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-		o.loadWindowObject(allProps)
-	case TypeContainer:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-		o.loadContainerObject(allProps)
-	case TypeMisc:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-	case TypeChair:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-		o.loadChairObject(allProps)
-	case TypeTaskArea:
-		o.loadTaskAreaObject(allProps)
-	case TypeItem:
-		o.loadItemObject(allProps)
-	case TypeSign:
-		if !noCollision {
-			o.addDefaultCollision()
-		}
-		o.loadSignObject(allProps)
-	}
-
-	o.loadGlobal(allProps)
-
-	return o
 }
 
-func (obj Object) Validate() {
+func (obj *Object) Validate() {
 	switch obj.Type {
 	case TypeDoor:
 		obj.validateDoorObject()
@@ -742,7 +784,7 @@ func (obj *Object) loadTileData(tileGID int, tileProps []properties.Property, ti
 	obj.SetImageFrames(imgFrames)
 }
 
-func (obj Object) validateGateObject() {
+func (obj *Object) validateGateObject() {
 	if len(obj.imgFrames) < 2 {
 		panic("gate: must have at least two tile frames to represent the open and closed states")
 	}
@@ -777,13 +819,11 @@ func (obj *Object) addDefaultCollision() {
 }
 
 func (obj *Object) loadSpawnObject(props []properties.Property) {
-	for _, prop := range props {
-		switch prop.Name {
-		case properties.PropSpawnIndex:
-			obj.SpawnPoint.SpawnIndex = prop.GetIntValue()
-		case properties.PropFaceDirection:
-			obj.SpawnPoint.FaceDirection = parseSpawnFaceDirection(prop.GetStringValue())
-		}
+	if spawnIndex, found := properties.GetIntProperty(properties.PropSpawnIndex, props); found {
+		obj.SpawnPoint.SpawnIndex = spawnIndex
+	}
+	if faceDirection, found := properties.GetStringProperty(properties.PropFaceDirection, props); found {
+		obj.SpawnPoint.FaceDirection = parseSpawnFaceDirection(faceDirection)
 	}
 }
 
@@ -824,42 +864,11 @@ func GetObjectType(allObjProperties []properties.Property) (defs.ObjectType, boo
 		return "", false
 	}
 
-	return resolveObjectType(objType), true
-}
-
-func resolveObjectType(objType string) defs.ObjectType {
-	switch defs.ObjectType(objType) {
-	case TypeDoor:
-		return TypeDoor
-	case TypeSpawnPoint:
-		return TypeSpawnPoint
-	case TypeGate:
-		return TypeGate
-	case TypeLight:
-		return TypeLight
-	case TypeWindow:
-		return TypeWindow
-	case TypeContainer:
-		return TypeContainer
-	case TypeMisc:
-		return TypeMisc
-	case TypeCollision:
-		return TypeCollision
-	case TypeItem:
-		return TypeItem
-	case TypeBed:
-		return TypeBed
-	case TypeChair:
-		return TypeChair
-	case TypeTaskArea:
-		return TypeTaskArea
-	case TypeSign:
-		return TypeSign
-	case TypeGuardPost:
-		return TypeGuardPost
-	default:
-		panic("object type doesn't exist: " + objType)
+	if !IsValidType(objType) {
+		logz.Panicln("Object", "invalid object type:", objType)
 	}
+
+	return defs.ObjectType(objType), true
 }
 
 func GetDefaultLockID(objID int) string {

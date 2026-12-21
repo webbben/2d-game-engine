@@ -7,6 +7,7 @@ import (
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/cutscene"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/screen"
 )
@@ -30,7 +31,7 @@ type TransitionManager struct {
 	runLoadFuncSync                 bool // if true, the load function will NOT be launched in a separate go routine; it will just run in the same process synchronously.
 }
 
-func (g *Game) StartCustomLoadScreen(scrID defs.ScreenID, open, close defs.Transition, loadFunction func(ctx defs.GameContext)) {
+func (g *Game) StartCustomLoadScreen(scrID id.ScreenID, open, close defs.Transition, loadFunction func(ctx defs.GameContext)) {
 	logz.Println("TransitionManager", "Starting custom load process")
 	if g.TransitionManager.TransitionInProgress {
 		logz.Panicln("TransitionInProgress", "tried to start transition, but one is already in progress...")

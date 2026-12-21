@@ -20,7 +20,7 @@ func (c ConditionDialogMemory) IsMet(ctx defs.ConditionContext) bool {
 // ConditionCulture checks if a character has the specified culture
 type ConditionCulture struct {
 	CharDefID id.CharacterDefID
-	IsCulture defs.CultureID
+	IsCulture id.CultureID
 }
 
 func (c ConditionCulture) ZzInterfaceCheck() {
@@ -134,7 +134,7 @@ func (c ConditionSocialRank) IsMet(ctx defs.ConditionContext) bool {
 
 type ConditionHasRole struct {
 	NPC    bool // if set, will check the NPC's role. if not, defaults to checking the player's role.
-	RoleID defs.RoleID
+	RoleID id.RoleID
 }
 
 func (c ConditionHasRole) IsMet(ctx defs.ConditionContext) bool {
@@ -190,7 +190,7 @@ func (c ConditionKnowledge) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionSkillLevel struct {
-	SkillID defs.SkillID
+	SkillID id.SkillID
 	Level   int
 
 	// if neither of the below are set, this evaluates that the skill is exactly equal to level
@@ -212,7 +212,7 @@ func (c ConditionSkillLevel) IsMet(ctx defs.ConditionContext) bool {
 }
 
 type ConditionAttributeLevel struct {
-	AttrID defs.AttributeID
+	AttrID id.AttributeID
 	Level  int
 
 	// if neither of the below are set, this evaluates that the skill is exactly equal to level
@@ -330,29 +330,29 @@ func (c ConditionTime) IsMet(ctx defs.ConditionContext) bool {
 		if nextDay {
 			// time range goes into next day
 			b -= 24
-			return gt.Hour >= a || gt.Hour < b
+			return gt.Hour() >= a || gt.Hour() < b
 		}
 		// both hours are in same day
 		utils.PanicAssert(a < b, "invalid between range")
-		return gt.Hour >= a && gt.Hour < b
+		return gt.Hour() >= a && gt.Hour() < b
 	}
 
 	if c.Before {
 		utils.PanicAssert(!c.After && !c.GEQ && !c.LEQ, "invalid time condition")
-		return gt.Hour < c.Hour
+		return gt.Hour() < c.Hour
 	}
 	if c.After {
 		utils.PanicAssert(!c.GEQ && !c.LEQ, "invalid time condition")
-		return gt.Hour > c.Hour
+		return gt.Hour() > c.Hour
 	}
 	if c.GEQ {
 		utils.PanicAssert(!c.LEQ, "invalid time condition")
-		return gt.Hour >= c.Hour
+		return gt.Hour() >= c.Hour
 	}
 	if c.LEQ {
-		return gt.Hour <= c.Hour
+		return gt.Hour() <= c.Hour
 	}
-	return gt.Hour == c.Hour
+	return gt.Hour() == c.Hour
 }
 
 // ConditionPersuadeAttempt is for performing a persuasion attempt in dialog. The condition is evaluated as "true"

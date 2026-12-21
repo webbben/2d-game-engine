@@ -100,6 +100,6 @@ type EventObjectActivatedData struct {
 
 type SkillLevelUpEventData struct {
 	CharacterStateID id.CharacterStateID
-	SkillID          defs.SkillID
+	SkillID          id.SkillID
 	NewLevel         int // new base level, after increase
 }

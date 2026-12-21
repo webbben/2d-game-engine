@@ -14,8 +14,8 @@ type BookDef struct {
 	Text  string
 	Font  font.Face
 
-	OpenSFX  SoundID
-	CloseSFX SoundID
+	OpenSFX  id.SoundID
+	CloseSFX id.SoundID
 
 	KnowledgeTopics []TopicID
 }

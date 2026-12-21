@@ -2,6 +2,7 @@ package audio
 
 import (
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
@@ -63,7 +64,7 @@ func (sfx *FootstepSFX) Step(stepType StepType, volumeFactor float64) {
 		logz.Panicln("Step SFX", "volume factor was invalid:", volumeFactor)
 	}
 
-	var soundIDs []defs.SoundID
+	var soundIDs []id.SoundID
 	switch stepType {
 	case StepDefault:
 		soundIDs = sfx.Def.StepDefaultIDs

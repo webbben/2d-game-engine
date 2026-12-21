@@ -301,14 +301,14 @@ type ConditionContext interface {
 	HasMemory(key string) bool
 	GetCharacterDef(id id.CharacterDefID) CharacterDef
 	GetCharacterSocialRank(id id.CharacterStateID) SocialRank
-	CharacterHasRole(id id.CharacterStateID, roleID RoleID) bool
+	CharacterHasRole(id id.CharacterStateID, roleID id.RoleID) bool
 	GetPlayerGold() int
 	GetNPCDialogProfileID() DialogProfileID
 	IsItemEquipped(itemID id.ItemID) bool
 	PlayerHasKnowledge(topicID TopicID) bool
 	PlayerHasItem(itemID id.ItemID) bool
-	GetPlayerSkillLevel(skillID SkillID) int
-	GetPlayerAttributeLevel(attrID AttributeID) int
+	GetPlayerSkillLevel(skillID id.SkillID) int
+	GetPlayerAttributeLevel(attrID id.AttributeID) int
 	GetOpinionOfPlayer() int
 	// GetNPCFollowerLeader returns the leader the npc in this dialog is following, or empty if they
 	// are not following anyone.

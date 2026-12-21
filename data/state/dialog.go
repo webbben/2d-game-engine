@@ -1,6 +1,7 @@
 package state
 
 import (
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/data/defs"
 )
 
@@ -21,7 +22,7 @@ type DialogProfileState struct {
 	// This is profile specific - global knowledge of things like world lore topics should be stored in the Player instead.
 	Memory map[string]bool
 
-	// TimedMemory holds dialog memory keys that expire: key -> game timestamp at which it expires.
-	// Unlike Memory, these are not permanent; once the game time passes the stored timestamp, the key is no longer remembered.
-	TimedMemory map[string]string
+	// TimedMemory holds dialog memory keys that expire.
+	// Unlike Memory, these are not permanent; once the game time passes the stored time, the key is no longer remembered.
+	TimedMemory map[string]clock.GameTime
 }

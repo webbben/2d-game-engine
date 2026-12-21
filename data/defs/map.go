@@ -193,5 +193,5 @@ type MapInfo struct {
 
 type GuardSystemDef struct {
 	SystemID id.GuardSystemID
-	RoleID   RoleID // NPCs with this role are made a part of this guard system
+	RoleID   id.RoleID // NPCs with this role are made a part of this guard system
 }

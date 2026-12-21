@@ -71,8 +71,8 @@ func (w *World) Update(showingLoadScreen bool) {
 		// don't update time while player is in dialog or something where his in-map input is paused
 		if w.Clock.Update() {
 			// hour just changed
-			_, h, _, _, _, _ := w.Clock.GetCurrentDateAndTime()
-			w.OnHourChange(h, false, false, true)
+			gt := w.Clock.GetCurrentGameTime()
+			w.OnHourChange(gt.Hour(), false, false, true)
 		}
 	}
 
@@ -194,7 +194,7 @@ func (w *World) timeLapse(newTime clock.GameTime) {
 
 	w.loadRegularMapNPCs()
 
-	h := newTime.Hour
+	h := newTime.Hour()
 	// skip NPC check since NPC's already have their tasks initialized from initializeNpcWorldState
 	// post event since some events may be scheduled for the future, and therefore will need to know the current time
 	w.OnHourChange(h, true, true, true)
@@ -230,7 +230,7 @@ func (w *World) npcBackgroundSimulation() {
 
 	var lastTick time.Time
 	tickSpeed := time.Second
-	lastHour := w.Clock.GetCurrentGameTime().Hour
+	lastHour := w.Clock.GetCurrentGameTime().Hour()
 
 	for {
 		// detect when simulation should be paused.
@@ -252,8 +252,8 @@ func (w *World) npcBackgroundSimulation() {
 
 		lastTick = time.Now()
 
-		newHour := lastHour != w.Clock.GetCurrentGameTime().Hour
-		lastHour = w.Clock.GetCurrentGameTime().Hour
+		newHour := lastHour != w.Clock.GetCurrentGameTime().Hour()
+		lastHour = w.Clock.GetCurrentGameTime().Hour()
 
 		// Do simulation work
 		midSimPause := false

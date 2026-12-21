@@ -99,9 +99,9 @@ type WorldEffectContext interface {
 	AddItem(itemID id.ItemID, quantity int)
 	RemoveItem(itemID id.ItemID, quantity int)
 	DropItemOnGround(itemID id.ItemID, quantity int, durability float64)
-	AddRole(roleID RoleID)
-	RemoveRole(roleID RoleID)
-	GainXP(skillID SkillID, xp int)
+	AddRole(roleID id.RoleID)
+	RemoveRole(roleID id.RoleID)
+	GainXP(skillID id.SkillID, xp int)
 
 	// NPCs
 
@@ -178,27 +178,27 @@ type ActiveMapContext interface {
 	StartBookSession(bookID id.BookID)
 	TogglePlayerMenu()
 
-	ShowMiscScreen(scrID ScreenID, params any)
+	ShowMiscScreen(scrID id.ScreenID, params any)
 
 	GetHoverTargetInfo() (*NPCInfo, *ObjectInfo)
 }
 
 type TransitionContext interface {
 	StartLoadScreen(loadFunction func(GameContext))
-	StartCustomLoadScreen(scrID ScreenID, open, close Transition, loadFunction func(ctx GameContext))
+	StartCustomLoadScreen(scrID id.ScreenID, open, close Transition, loadFunction func(ctx GameContext))
 	StartSyncTransition(open, close Transition, lightWeightSetup func(ctx GameContext))
 }
 
 // PlayerInfo is information about the player that dialogs might use
 type PlayerInfo struct {
 	PlayerName    string
-	PlayerCulture CultureID
+	PlayerCulture id.CultureID
 }
 
 // SaveInfo is just an overview of a single save file - NOT the actual save data.
 // This is used for showing a preview of a save file, without actually loading all the data.
 type SaveInfo struct {
-	UniquePlayerID  UniquePlayerID
+	UniquePlayerID  id.UniquePlayerID
 	CharacterName   string
 	LastPlay        time.Time
 	CurrentMapID    id.MapID
@@ -209,7 +209,7 @@ type SaveInfo struct {
 // ExistingCharacterInfo gives info about an existing character that has save files.
 // A single character can have multiple save files, so this just gives you an overview of that character's info and save data.
 type ExistingCharacterInfo struct {
-	UniquePlayerID UniquePlayerID
+	UniquePlayerID id.UniquePlayerID
 	DisplayName    string
 	RecentSave     SaveInfo
 	SaveFilePaths  []string

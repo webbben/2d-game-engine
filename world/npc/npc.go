@@ -622,7 +622,7 @@ func (n *NPC) SetupTaskState(gameTime clock.GameTime, customStartLocation *defs.
 	}
 
 	// setup the task scheduled for the given hour
-	hour := gameTime.Hour
+	hour := gameTime.Hour()
 	scheduleTask := n.Schedule.Hourly[hour]
 	if customStartLocation != nil {
 		scheduleTask.StartLocation = customStartLocation
@@ -647,7 +647,7 @@ func (n *NPC) SetupTaskState(gameTime clock.GameTime, customStartLocation *defs.
 // the map the NPC should be placed in. Callers must clear the NPC's current task before calling. DO_NOTHING hours run
 // no task and return the NPC's scheduled do-nothing location (home).
 func (n *NPC) SetupScheduledTaskForPlacement(gameTime clock.GameTime) id.MapID {
-	hour := gameTime.Hour
+	hour := gameTime.Hour()
 	if hour < 0 || hour > 23 {
 		logz.Println("SetupScheduledTaskForPlacement", hour)
 		logz.Panicln("SetupScheduledTaskForPlacement", "hour was invalid")

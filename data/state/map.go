@@ -9,7 +9,7 @@ import (
 type MapState struct {
 	ID id.MapID
 
-	DisplayName string        // override from map def
+	DisplayName string      // override from map def
 	RegionID    id.RegionID // override from map def
 
 	// if set, this map state was generated from a map generator.
@@ -33,6 +33,9 @@ type MapState struct {
 	// ID is the join key in both directions: an Object finds its state with ID, and loadDroppedItems rebuilds an Object from the state.
 	// Dropped records which category an item belongs to, so nothing has to be inferred from ID.
 	MapItems []MapItemState
+
+	// all Harvest objects that exist in the map have their state stored here.
+	HarvestObjects []*HarvestState
 
 	// all objects that have a lock in the map have their locks tracked here.
 	// a door or container object can have a lock, which prevents its opening unless the player has a key or can unlock it.
@@ -95,4 +98,10 @@ type DoorState struct {
 type GuardSystemState struct {
 	SystemID    id.GuardSystemID
 	Assignments map[id.CharacterStateID]id.GuardPostID
+}
+
+type HarvestState struct {
+	ID        int             // ID of the object from the Tiled map that represents this harvest object
+	Harvested bool            // if true, this has already been harvested and no yield is currently available
+	NextRegen *clock.GameTime // if this has been harvested, this is the next time that the yield will regenerate.
 }

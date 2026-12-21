@@ -6,6 +6,7 @@ import (
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/screen"
@@ -15,8 +16,8 @@ import (
 type Container struct {
 	open          bool
 	changingState bool
-	openSFXID     defs.SoundID
-	closeSFXID    defs.SoundID
+	openSFXID     id.SoundID
+	closeSFXID    id.SoundID
 }
 
 func (obj *Object) activateContainer() ObjectUpdateResult {
@@ -78,10 +79,10 @@ const (
 
 func (obj *Object) loadContainerObject(props []properties.Property) {
 	if openSFX, found := properties.GetStringProperty(properties.PropSFXOpen, props); found {
-		obj.Container.openSFXID = defs.SoundID(openSFX)
+		obj.Container.openSFXID = id.SoundID(openSFX)
 	}
 	if closeSFX, found := properties.GetStringProperty(properties.PropSFXClose, props); found {
-		obj.Container.closeSFXID = defs.SoundID(closeSFX)
+		obj.Container.closeSFXID = id.SoundID(closeSFX)
 	}
 
 	subID := fmt.Sprintf("%s_obj_%v", obj.mapID, obj.ID)

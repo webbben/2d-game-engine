@@ -3,6 +3,7 @@ package world
 import (
 	"slices"
 
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
@@ -86,7 +87,7 @@ func (w *World) scheduleCorpseExpiry(charID id.CharacterStateID) {
 	if w.Clock == nil {
 		return
 	}
-	expiry := w.Clock.GetFutureGameTime(config.CorpseExpiryHours)
+	expiry := w.Clock.GetFutureGameTime(clock.GameDuration(config.CorpseExpiryHours) * clock.Hour)
 	w.EventBus.ScheduleFutureEvent(defs.Event{
 		Type: sysEventCorpseExpired,
 		Data: map[string]any{

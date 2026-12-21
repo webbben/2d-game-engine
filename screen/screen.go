@@ -24,7 +24,7 @@ type Managers struct {
 }
 
 type Screen interface {
-	GetID() defs.ScreenID
+	GetID() id.ScreenID
 	// Load is for preparing the screen for use.
 	// TODO: should we pass parameters or something? I'm wondering about how we use screens that are used with variable data.
 	// for example, a chest inventory screen; it will need to know a specific chest state (not yet implemented) to open and load data for.
@@ -49,12 +49,12 @@ type LoadScreenParams struct {
 }
 
 type ScreenManager struct {
-	screens map[defs.ScreenID]Screen
+	screens map[id.ScreenID]Screen
 }
 
 func NewScreenManager() *ScreenManager {
 	sm := ScreenManager{
-		screens: make(map[defs.ScreenID]Screen),
+		screens: make(map[id.ScreenID]Screen),
 	}
 
 	return &sm
@@ -73,7 +73,7 @@ func (sm *ScreenManager) LoadScreen(s Screen) {
 	sm.screens[id] = s
 }
 
-func (sm ScreenManager) GetScreen(id defs.ScreenID) Screen {
+func (sm ScreenManager) GetScreen(id id.ScreenID) Screen {
 	if id == "" {
 		panic("id was empty")
 	}

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2/audio"
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
@@ -50,7 +50,7 @@ func (pb *activePlayback) updateVolume() {
 }
 
 type AudioManager struct {
-	Library map[defs.SoundID]*Sound
+	Library map[id.SoundID]*Sound
 
 	playbackMu    sync.Mutex
 	activePlayers map[PlaybackID]*activePlayback
@@ -59,12 +59,12 @@ type AudioManager struct {
 
 func NewAudioManager() *AudioManager {
 	return &AudioManager{
-		Library:       make(map[defs.SoundID]*Sound),
+		Library:       make(map[id.SoundID]*Sound),
 		activePlayers: make(map[PlaybackID]*activePlayback),
 	}
 }
 
-func (am *AudioManager) LoadSound(id defs.SoundID, relPath string, vol float64) {
+func (am *AudioManager) LoadSound(id id.SoundID, relPath string, vol float64) {
 	if _, exists := am.Library[id]; exists {
 		logz.Panicln("AudioManager", "sound effect already exists:", id)
 	}
@@ -83,7 +83,7 @@ type PlaySoundParams struct {
 
 // PlaySound spawns a new playback instance for the given sound ID, and returns the playback ID for that instance.
 // If PlaybackID is 0, that means no playback instance was created (perhaps because there are too many concurrent instances already).
-func (am *AudioManager) PlaySound(id defs.SoundID, vol float64, params PlaySoundParams) PlaybackID {
+func (am *AudioManager) PlaySound(id id.SoundID, vol float64, params PlaySoundParams) PlaybackID {
 	if id == "" {
 		panic("id was empty")
 	}

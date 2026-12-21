@@ -86,6 +86,17 @@ const (
 	PropSFXClose = "sfx_close"
 )
 
+// Harvest properties
+// (harvested_id / yield_id live in the tileset tiles; see object/harvest.go)
+const (
+	PropActionText = "action_text" // per-object override of the type's activation action text
+)
+
+const (
+	PropHarvestedID    = "harvested_id"
+	PropHarvestYieldID = "yield_id"
+)
+
 // Task area properties
 const (
 	PropTaskID      = "task_id"

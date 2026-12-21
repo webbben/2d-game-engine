@@ -2,7 +2,7 @@ package object
 
 import (
 	"github.com/webbben/2d-game-engine/audio"
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/tiled/properties"
 )
@@ -10,7 +10,7 @@ import (
 type Gate struct {
 	open          bool
 	changingState bool
-	openSFXID     defs.SoundID
+	openSFXID     id.SoundID
 }
 
 func (g Gate) IsOpen() bool {
@@ -18,15 +18,12 @@ func (g Gate) IsOpen() bool {
 }
 
 func (obj *Object) loadGateObject(props []properties.Property) {
-	for _, prop := range props {
-		switch prop.Name {
-		case properties.PropSFX:
-			gateSoundID := defs.SoundID(prop.GetStringValue())
-			if gateSoundID == "" {
-				panic("no gate sound ID found. TODO: should we make a default one?")
-			}
-			obj.Gate.openSFXID = gateSoundID
+	if gateSound, found := properties.GetStringProperty(properties.PropSFX, props); found {
+		gateSoundID := id.SoundID(gateSound)
+		if gateSoundID == "" {
+			panic("no gate sound ID found. TODO: should we make a default one?")
 		}
+		obj.Gate.openSFXID = gateSoundID
 	}
 
 	if obj.Gate.openSFXID == "" {

@@ -3,7 +3,7 @@ package config
 import (
 	"image/color"
 
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"golang.org/x/image/font"
 )
 
@@ -23,7 +23,7 @@ type LineWriterParams struct {
 
 	UseShadow            bool // if true, text will draw a shadow behind it using the BgColor
 	WriteImmediately     bool // if true, text will write immediately on first update
-	TextBlipSfx          defs.SoundID
+	TextBlipSfx          id.SoundID
 	TextBlipTickInterval int
 
 	FgColor   color.Color // color used for text foreground. defaults to black.

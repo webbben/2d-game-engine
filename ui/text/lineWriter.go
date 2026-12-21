@@ -8,7 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/config"
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/imgutil/rendering"
 	"github.com/webbben/2d-game-engine/logz"
 	"golang.org/x/image/font"
@@ -42,7 +42,7 @@ func isSlowdownChar(r rune) bool {
 // LineWriter is a tool to write lines of text that handle various functions like wrapping lines, etc.
 type LineWriter struct {
 	audioman         *audio.AudioManager
-	textBlipSfx      defs.SoundID
+	textBlipSfx      id.SoundID
 	ticksTilBlip     int  // remaining ticks until next "blip" sfx
 	blipTickInterval int  // number of ticks between blip sound while text is writing
 	specialSymbols   bool // if true, lineWriter handles special symbols like underscores, square brackets, etc. otherwise, it just draws those symbols as is.

@@ -57,7 +57,7 @@ var AllDialogVariables = []string{
 }
 
 type ShowScreenActionParams struct {
-	ScreenID     defs.ScreenID
+	ScreenID     id.ScreenID
 	ScreenParams any
 }
 

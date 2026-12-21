@@ -15,7 +15,7 @@ type CharacterState struct {
 	DefID               id.CharacterDefID     // the ID of the characterDef used for creating this character state originally. Use this to look things up like which dialogProfileID to use.
 	IsPlayer            bool                  `json:"-"` // flag indicating if this entity is the player RUNTIME
 	Temp                bool                  // if true, then this character state is not meant to be saved long term, and will not be persisted after a play session ends.
-	Roles               map[defs.RoleID]bool  // which roles this character currently has
+	Roles               map[id.RoleID]bool    // which roles this character currently has
 	Knowledge           map[defs.TopicID]bool // specific knowledge this character has. mainly impacts dialog, giving the player access to certain topics.
 	RetiredDialogTopics map[defs.TopicID]bool // dialog topics that have been retired and are no longer visible to the player
 
@@ -48,11 +48,11 @@ type CharacterState struct {
 	// The "Base" levels below are the real, unmodified levels for this character. They are initialized by the character def on character creation.
 	// To get the "full" level values, you need to include things like favored attribute bonuses, trait modifiers, etc.
 
-	BaseAttributes map[defs.AttributeID]int // Base attribute levels (not including modifiers from traits, etc)
-	BaseSkills     map[defs.SkillID]int     // Base skill levels (not including modifiers from traits, etc)
-	Traits         []defs.TraitID
+	BaseAttributes map[id.AttributeID]int // Base attribute levels (not including modifiers from traits, etc)
+	BaseSkills     map[id.SkillID]int     // Base skill levels (not including modifiers from traits, etc)
+	Traits         []id.TraitID
 
-	SkillXP        map[defs.SkillID]int // Skill XP progression
+	SkillXP        map[id.SkillID]int // Skill XP progression
 	PendingLevelUp bool                 // if true, that means this character is ready for a level up
 
 	// LevelUpWeight tracks weighted skill-level-up progress towards the next character level up.
@@ -64,7 +64,7 @@ type CharacterState struct {
 	LevelUpWeight float64
 
 	// tracks which skills have leveled up since the last completed character level up (used to determine level-up attribute increases)
-	SkillLevelUps map[defs.SkillID]int
+	SkillLevelUps map[id.SkillID]int
 
 	Health     int
 	MaxHealth  int

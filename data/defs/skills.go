@@ -10,12 +10,6 @@ import (
 )
 
 type (
-	AttributeID    string
-	SkillID        string
-	TraitID        string
-	CultureGroupID string
-	CultureID      string
-	DriveID        string
 
 	// BaseDamage represents the base damage value an item has, before any skills, protection or other factors have been processed
 	BaseDamage float64
@@ -77,8 +71,8 @@ type LevelSystemParameters struct {
 	// How much of a bonus is given to an attribute when it is designated as "favored" in a class.
 	FavoredBonus int
 
-	CalculateMaxHealth  func(map[AttributeID]int) int
-	CalculateMaxStamina func(map[AttributeID]int) int
+	CalculateMaxHealth  func(map[id.AttributeID]int) int
+	CalculateMaxStamina func(map[id.AttributeID]int) int
 
 	// "XP curve": how much XP a skill needs to go from one level to the next.
 	XPToNextSkillLevel func(currentLevel int) int
@@ -91,7 +85,7 @@ type LevelSystemParameters struct {
 type WeaponInfo struct {
 	ID         id.ItemID
 	Condition  float64
-	WeaponType SkillID
+	WeaponType id.SkillID
 
 	// Unarmed attack fields
 
@@ -100,8 +94,8 @@ type WeaponInfo struct {
 }
 
 type AttackerInfo struct {
-	Attrs  map[AttributeID]int
-	Skills map[SkillID]int
+	Attrs  map[id.AttributeID]int
+	Skills map[id.SkillID]int
 }
 
 // CombatSystemCalc includes all necessary functions to handle combat related calculation.
@@ -117,9 +111,9 @@ type CombatSystemCalc interface {
 	// attack should return the base multiplier of 1.0.
 	PowerAttackMultiplier(chargeDuration time.Duration) float64
 	// Calculates how much damage a ranged weapon does, before armor mitigation.
-	RangedWeaponDamage(weaponID id.ItemID, condition float64, mult float64, weaponType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealDamage
+	RangedWeaponDamage(weaponID id.ItemID, condition float64, mult float64, weaponType id.SkillID, attrs map[id.AttributeID]int, skills map[id.SkillID]int) RealDamage
 	// Calculates how much protection a single piece of armor provides.
-	ArmorProtection(armorID id.ItemID, condition float64, armorType SkillID, attrs map[AttributeID]int, skills map[SkillID]int) RealProtection
+	ArmorProtection(armorID id.ItemID, condition float64, armorType id.SkillID, attrs map[id.AttributeID]int, skills map[id.SkillID]int) RealProtection
 	// Performs the final calculation to determine the damage actually dealt to an entity. totalRealProtection is the sum
 	// of all RealProtection values of all worn armor by the defender. The result is post-mitigation damage.
 	CalculateFinalDamage(realDamage RealDamage, totalRealProtection RealProtection) FinalDamage
@@ -217,13 +211,13 @@ const (
 // stale Fleeing would make a pursuit decision based on where the fight was a moment ago.
 type CombatProfile struct {
 	ID              id.CharacterStateID
-	SkillLevels     map[SkillID]int
-	AttributeLevels map[AttributeID]int
+	SkillLevels     map[id.SkillID]int
+	AttributeLevels map[id.AttributeID]int
 
 	// Drives are the character's net personality drives, as produced by their traits. 0 means average,
 	// and negative reads as the inverse of the drive's name. See characterstate.GetNetDrives for the
 	// exact semantics.
-	Drives map[DriveID]int
+	Drives map[id.DriveID]int
 
 	// Health and MaxHealth are current; only MaxHealth is fixed for the engagement.
 	Health    int
@@ -246,8 +240,8 @@ type (
 type ClassDef struct {
 	ID                ClassDefID
 	Name              string
-	SkillCategories   map[SkillID]SkillCategory
-	FavoredAttributes []AttributeID
+	SkillCategories   map[id.SkillID]SkillCategory
+	FavoredAttributes []id.AttributeID
 
 	// if true, characters of this class will never flee combat. Checked by the engine as a hard override,
 	// and OR'd with CharacterDef.NeverFlee (either one being true is enough).
@@ -260,15 +254,15 @@ type ClassDef struct {
 }
 
 type AttributeDef struct {
-	ID          AttributeID
+	ID          id.AttributeID
 	DisplayName string
 	Description string
 }
 
 type SkillDef struct {
-	ID                  SkillID
+	ID                  id.SkillID
 	DisplayName         string
-	GoverningAttributes []AttributeID
+	GoverningAttributes []id.AttributeID
 	Description         string
 }
 
@@ -277,21 +271,21 @@ type SkillDef struct {
 // But anyway, a trait can boost or decrease an entity's skills, change opinion/disposition of other entities, etc.
 // Since we want traits to be very flexible, we will define it as an interface. That way, it can be defined to really do whatever you want.
 type Trait struct {
-	ID               TraitID
+	ID               id.TraitID
 	Name             string
 	Description      string
 	TilesetSrc       string
 	TileID           int
-	ConflictTraitIDs []TraitID // which traits this trait conflicts with (and thus cannot be had together by a single character)
-	SkillChanges     map[SkillID]int
-	AttributeChanges map[AttributeID]int
-	Drives           map[DriveID]int
+	ConflictTraitIDs []id.TraitID // which traits this trait conflicts with (and thus cannot be had together by a single character)
+	SkillChanges     map[id.SkillID]int
+	AttributeChanges map[id.AttributeID]int
+	Drives           map[id.DriveID]int
 
 	// Opinion modifiers: how other characters' opinions are modified by a character that has this trait
 	// (positive = other character likes trait-holder more; negative = other characters like trait-holder less)
 
-	SameTraitOpinionModifier   OpinionModifier             // how opinion is modified for characters that share this same trait
-	OtherTraitOpinionModifiers map[TraitID]OpinionModifier // how this trait modifies the opinion of characters with certain traits towards this trait-holder
+	SameTraitOpinionModifier   OpinionModifier                // how opinion is modified for characters that share this same trait
+	OtherTraitOpinionModifiers map[id.TraitID]OpinionModifier // how this trait modifies the opinion of characters with certain traits towards this trait-holder
 }
 
 func (t Trait) Validate() {
@@ -314,15 +308,15 @@ func (t Trait) Validate() {
 
 // OpinionFactors are factors that can be considered when calculating opinion modifiers.
 type OpinionFactors struct {
-	TraitIDs   []TraitID
+	TraitIDs   []id.TraitID
 	CultureID  string
-	Skills     map[SkillID]int
-	Attributes map[AttributeID]int
+	Skills     map[id.SkillID]int
+	Attributes map[id.AttributeID]int
 }
 
 // DriveDef defines a personality drive: a quality of the character that biases particular decisions.
 type DriveDef struct {
-	ID          DriveID
+	ID          id.DriveID
 	DisplayName string
 	Description string
 }
@@ -338,33 +332,33 @@ type DriveDef struct {
 //
 // - CultureGroup should define the **bulk** of Attribute and Skill mods. CultureDef is only an optional modification.
 type CultureGroupDef struct {
-	ID          CultureGroupID
+	ID          id.CultureGroupID
 	DisplayName string
 	Description string
 
-	AttrMods  map[AttributeID]int
-	SkillMods map[SkillID]int
+	AttrMods  map[id.AttributeID]int
+	SkillMods map[id.SkillID]int
 
 	// baseline opinion modifiers towards other culture groups (from this one)
-	OtherGroupOpinions map[CultureGroupID]OpinionModifier
+	OtherGroupOpinions map[id.CultureGroupID]OpinionModifier
 }
 
 // CultureDef is an individual Culture that a character can be. All culture defs are part of a larger "culture group" umbrella.
 // If there are multiple cultures inside of a culture group, each individual culture def can serve to alter them in small ways
 // to differentiate themselves from each other. If a culture is the only one in a group, then all the modifications can be done in the culture group.
 type CultureDef struct {
-	ID          CultureID
-	GroupID     CultureGroupID
+	ID          id.CultureID
+	GroupID     id.CultureGroupID
 	DisplayName string
 	Description string
 
-	AttrMods  map[AttributeID]int
-	SkillMods map[SkillID]int
+	AttrMods  map[id.AttributeID]int
+	SkillMods map[id.SkillID]int
 
 	// baseline opinion modifiers towards other cultures (from this one).
 	// Most of this is handled at the Culture Group level; but if within a culture group there is some small modifiers you want to add,
 	// you can put them here.
-	OtherCultureOpinions map[CultureID]OpinionModifier
+	OtherCultureOpinions map[id.CultureID]OpinionModifier
 }
 
 type OpinionModifier struct {

@@ -1,8 +1,11 @@
 package defs
 
 import (
+	"math/rand"
+
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
+	"github.com/webbben/2d-game-engine/utils"
 )
 
 type (
@@ -32,7 +35,7 @@ type ItemDef struct {
 	Type        ItemType
 	// skill that governs this item in its usage; e.g. "long blade", "heavy armor", etc.
 	// only needed for items that are equipped as armor or weapons.
-	GoverningSkill SkillID
+	GoverningSkill id.SkillID
 	Value          int
 	Weight         float64
 	MaxDurability  float64
@@ -58,18 +61,21 @@ type ItemDef struct {
 
 	Damage    BaseDamage
 	FxPartDef *SelectedPartDef
-	SwingSFX  SoundID // sound effect played when this weapon swings
+	SwingSFX  id.SoundID // sound effect played when this weapon swings
 
 	// Armor (body/head/footwear, shield auxes, etc)
 
 	Protection BaseProtection // amount of protection this piece of armor gives
-	HitSFX     SoundID        // sound effect played when this armor is hit
+	HitSFX     id.SoundID     // sound effect played when this armor is hit
 
 	// Book
 
 	BookID id.BookID // if this is a book, set this to the book ID
 
 	// Effects
+
+	// consumable items can set an effect here. panics if item is not "consumable" type.
+	ConsumeEffect *EntityEffect
 
 	EmitsLight *LightDef // if set, this light will be emitted if the item is equipped by an entity
 }
@@ -153,9 +159,58 @@ type InitialStandardInventoryDef struct {
 	EquipedWeapon    *ItemInitialStateDef
 }
 
+// A HarvestYieldDef defines the behavior of a harvest object, determining what items it yields,
+// the regeneration rate (if any), etc.
 type HarvestYieldDef struct {
-	ID                       string
+	ID                       id.HarvestYieldID
 	ItemID                   id.ItemID
 	QuantityMin, QuantityMax int
-	RegenDays                *int // if set, this yield will be regenerated after this number of in-game days.
+
+	// this can be used to support more complex logic in determining which items and what quantity is yielded.
+	// if defined, this is used and the other item/quantity fields are ignored.
+	YieldFunc func() (int, id.ItemID)
+
+	// The number of in-game days until this yield regerates and can be harvested again.
+	// If nil, this yield is never regenerated.
+	RegenDays *int
+}
+
+func (y HarvestYieldDef) Validate() {
+	logz.Silent("HarvestYieldDef", "validate", y.ID)
+	if y.YieldFunc != nil {
+		utils.PanicAssert(y.ItemID == "", "both yield func and itemID are defined")
+		utils.PanicAssert(y.QuantityMin == 0 && y.QuantityMax == 0, "quantity min and max are defined while a yield func is defined")
+	} else {
+		utils.PanicAssert(y.ItemID != "", "no item ID set")
+		// min == max is allowed (fixed quantity); the total yield just can't be zero
+		utils.PanicAssert(y.QuantityMin >= 0 && y.QuantityMax >= y.QuantityMin && y.QuantityMax > 0,
+			"quantity min and max are invalid")
+	}
+	if y.RegenDays != nil {
+		utils.PanicAssert(*y.RegenDays > 0, "regen days invalid")
+	}
+}
+
+func (y HarvestYieldDef) GetYield() (int, id.ItemID) {
+	if y.YieldFunc != nil {
+		return y.YieldFunc()
+	}
+
+	// between min and max, inclusive of both
+	quant := rand.Intn(y.QuantityMax-y.QuantityMin+1) + y.QuantityMin
+	return quant, y.ItemID
+}
+
+// EntityEffectContext contains functions for applying effects to a character.
+// Simple effects would be something like changing skills or attributes,
+// but in the future I might make an effect that could paralyze a character, for example.
+type EntityEffectContext interface {
+	ModSkill(target id.CharacterStateID, skillID id.SkillID, mod int)
+	ModAttribute(target id.CharacterStateID, attrID id.AttributeID, mod int)
+}
+
+// EntityEffect defines an effect that can be applied to a character.
+type EntityEffect interface {
+	Apply(target id.CharacterStateID, ctx EntityEffectContext)
+	GetID() id.EntityEffectID
 }

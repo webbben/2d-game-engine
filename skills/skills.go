@@ -8,6 +8,7 @@ import (
 
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 )
 
 const (
@@ -64,8 +65,8 @@ func calculateBaseSkillTotal(
 //
 // weights: how much weight to give a skill of each category, when calculating the weighted total.
 func CalculateLevelFromSkills(
-	skillLevels map[defs.SkillID]int,
-	skillCategories map[defs.SkillID]defs.SkillCategory,
+	skillLevels map[id.SkillID]int,
+	skillCategories map[id.SkillID]defs.SkillCategory,
 	lvlParams defs.LevelSystemParameters,
 ) int {
 	var weightedTotal float64
@@ -120,7 +121,7 @@ func GenerateSkillsAndAttributes(
 
 	// attribute params
 	levelAttributeRate float64,
-) (map[defs.SkillID]int, map[defs.AttributeID]int) {
+) (map[id.SkillID]int, map[id.AttributeID]int) {
 	skills := generateSkillsForLevel(
 		level, class, lvlParams, randomnessSkill, rng,
 	)
@@ -140,7 +141,7 @@ func generateSkillsForLevel(
 	lvlParams defs.LevelSystemParameters,
 	randomness float64,
 	rng *rand.Rand,
-) map[defs.SkillID]int {
+) map[id.SkillID]int {
 	k := calculateK(
 		lvlParams.MajorCount, lvlParams.MinorCount, lvlParams.MiscCount,
 		lvlParams.MajorRate, lvlParams.MinorRate, lvlParams.MiscRate,
@@ -150,10 +151,10 @@ func generateSkillsForLevel(
 	growthBudget := float64(level-1) * k
 
 	// assign base weight per skill
-	effectiveWeights := make(map[defs.SkillID]float64)
+	effectiveWeights := make(map[id.SkillID]float64)
 	var weightSum float64
 
-	result := make(map[defs.SkillID]int)
+	result := make(map[id.SkillID]int)
 
 	for skillID, category := range class.SkillCategories {
 		var baseWeight float64
@@ -211,21 +212,21 @@ func generateSkillsForLevel(
 // dataman: used for getting a skill's definition, so we can see what its governing skill is.
 func generateAttributesFromSkills(
 	level int,
-	skills map[defs.SkillID]int,
+	skills map[id.SkillID]int,
 	class defs.ClassDef,
 	lvlParams defs.LevelSystemParameters,
 	levelAttributeRate float64,
 	randomness float64,
 	rng *rand.Rand,
 	dataman *datamanager.DataManager,
-) map[defs.AttributeID]int {
+) map[id.AttributeID]int {
 	// aggregate governing skills
 	type agg struct {
 		weightedSum float64
 		totalWeight float64
 	}
 
-	attributeData := make(map[defs.AttributeID]*agg)
+	attributeData := make(map[id.AttributeID]*agg)
 
 	for skillID, skillLevel := range skills {
 		weight := 1.0
@@ -268,7 +269,7 @@ func generateAttributesFromSkills(
 			attributeData[attrID].totalWeight += totalWeightAdd / float64(len(govAttr))
 		}
 	}
-	result := make(map[defs.AttributeID]int)
+	result := make(map[id.AttributeID]int)
 
 	for attrID, data := range attributeData {
 		// // Leaving this here in case we want to try averages again.

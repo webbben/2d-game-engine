@@ -106,7 +106,7 @@ func (w *World) RemoveGold(amount int) {
 	})
 }
 
-func (w *World) AddRole(roleID defs.RoleID) {
+func (w *World) AddRole(roleID id.RoleID) {
 	if w.Player == nil {
 		logz.Panic("Player was nil!")
 	}
@@ -117,7 +117,7 @@ func (w *World) AddRole(roleID defs.RoleID) {
 	})
 }
 
-func (w *World) RemoveRole(roleID defs.RoleID) {
+func (w *World) RemoveRole(roleID id.RoleID) {
 	if w.Player == nil {
 		logz.Panic("Player was nil!")
 	}
@@ -383,7 +383,7 @@ func (w *World) TravelToMap(mapID id.MapID, spawnIndex int, hours int) {
 		w.EnterMap(mapID, spawnIndex, false)
 		if hours > 0 {
 			newTime := w.GetCurrentGameTime()
-			newTime.AddTime(hours)
+			newTime.AddTime(clock.GameDuration(hours) * clock.Hour)
 			w.TimeLapse(newTime)
 		}
 		time.Sleep(time.Second) // since the time lapse might need to wait for background loop to pause, wait a second before ending the loading screen
@@ -477,6 +477,6 @@ func (w *World) RemoveItem(itemID id.ItemID, quantity int) {
 	}
 }
 
-func (w *World) GainXP(skillID defs.SkillID, xp int) {
+func (w *World) GainXP(skillID id.SkillID, xp int) {
 	characterstate.AddSkillXP(id.PlayerStateID, skillID, xp, w.Dataman, w.EventBus)
 }

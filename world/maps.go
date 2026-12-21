@@ -147,6 +147,12 @@ func (w *World) CreateNewMapState(mapID id.MapID, customMapStateID string) {
 					X: obj.X,
 					Y: obj.Y,
 				})
+			case object.TypeHarvest:
+				mapState.HarvestObjects = append(mapState.HarvestObjects, &state.HarvestState{
+					ID:        obj.ID,
+					Harvested: false,
+					NextRegen: nil,
+				})
 			case object.TypeBed:
 				if lockID != "" {
 					logz.Println("CreateNewMapState", obj.Name, obj.ID, "mapID:", mapID)

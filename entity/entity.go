@@ -500,7 +500,7 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 		DefID:       charDefID,
 		DisplayName: displayName,
 		IsPlayer:    params.IsPlayer,
-		Roles:       make(map[defs.RoleID]bool),
+		Roles:       make(map[id.RoleID]bool),
 		Knowledge:   make(map[defs.TopicID]bool),
 		SocialRank:  charDef.SocialRank,
 
@@ -514,8 +514,8 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 		BaseSkills:     maps.Clone(charDef.BaseSkills),
 		Traits:         charDef.InitialTraits,
 
-		SkillXP:       make(map[defs.SkillID]int),
-		SkillLevelUps: make(map[defs.SkillID]int),
+		SkillXP:       make(map[id.SkillID]int),
+		SkillLevelUps: make(map[id.SkillID]int),
 
 		Health:     maxHealth,
 		MaxHealth:  maxHealth,

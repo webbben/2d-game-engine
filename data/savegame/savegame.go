@@ -4,6 +4,7 @@ package savegame
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,7 @@ type SaveFile struct {
 	// player location, general world info where the player exists
 	CurrentMapID    id.MapID
 	MapCoords       model.Coords
-	CurrentGameTime clock.GameTimestamp
+	CurrentGameTime clock.GameTime
 
 	// TODO: do we need to store information about NPCs around the player?
 	// Or, should saves only happen in private maps where other NPCs aren't around?
@@ -62,7 +63,7 @@ type SaveFile struct {
 
 	// events state
 
-	FutureScheduledEvents map[clock.GameTimestamp][]defs.Event
+	FutureScheduledEvents map[clock.GameTime][]defs.Event
 }
 
 func (sf SaveFile) validate() {
@@ -72,8 +73,8 @@ func (sf SaveFile) validate() {
 	if sf.CurrentMapID == "" {
 		logz.Panic("current map ID is empty")
 	}
-	if sf.CurrentGameTime == "" {
-		logz.Panic("CurrentGameTime is empty")
+	if sf.CurrentGameTime < 0 {
+		logz.Panic("CurrentGameTime is negative")
 	}
 	if len(sf.CharacterStates) == 0 {
 		logz.Warnln("SaveFile", "no character states... this probably shouldn't happen, right?")
@@ -105,7 +106,7 @@ func SaveGame(
 ) (saveFilePath string) {
 	sf := SaveFile{
 		SaveTime:        time.Now(),
-		CurrentGameTime: gameTime.GetTimestamp(),
+		CurrentGameTime: gameTime,
 		CurrentMapID:    mapID,
 		MapCoords:       mapCoords,
 	}
@@ -173,10 +174,7 @@ func SaveGame(
 
 	// FUTURE EVENT SCHEDULE
 
-	sf.FutureScheduledEvents = make(map[clock.GameTimestamp][]defs.Event)
-	for k, v := range eventBus.GetFutureEventSchedule() {
-		sf.FutureScheduledEvents[k.GetTimestamp()] = v
-	}
+	sf.FutureScheduledEvents = maps.Clone(eventBus.GetFutureEventSchedule())
 
 	// Done: Prepare to Save
 
@@ -229,7 +227,7 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 	sf := loadSaveFileStruct(saveFilePath)
 
 	// get world info
-	info.CurrentTime = clock.TimestampToGameTime(sf.CurrentGameTime)
+	info.CurrentTime = sf.CurrentGameTime
 	info.CurrentMapID = sf.CurrentMapID
 	info.CurrentMapCoords = sf.MapCoords
 
@@ -272,9 +270,8 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 
 	// future events schedule
 	for k, v := range sf.FutureScheduledEvents {
-		gt := clock.TimestampToGameTime(k)
 		for _, e := range v {
-			eventBus.ScheduleFutureEvent(e, gt)
+			eventBus.ScheduleFutureEvent(e, k)
 		}
 	}
 
@@ -340,7 +337,7 @@ func GetSaveInfo(saveFilePath string) defs.SaveInfo {
 	si.LastPlay = sf.SaveTime
 	si.UniquePlayerID = sf.PlayerCharacterDef.UniquePlayerID
 	si.CurrentMapID = sf.CurrentMapID
-	si.CurrentGameTime = clock.TimestampToGameTime(sf.CurrentGameTime)
+	si.CurrentGameTime = sf.CurrentGameTime
 
 	return si
 }

@@ -4,7 +4,7 @@ package config
 import (
 	"time"
 
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"golang.org/x/image/font"
 )
 
@@ -70,17 +70,14 @@ var (
 
 	// misc
 
-	HourSpeed    time.Duration = time.Minute // how long it takes for an hour to pass in game
-	DaysInSeason int           = 90          // number of days in a season
-
 	DefaultFont      font.Face // default font for most body text (e.g. item info tooltips); must be set by game
 	DefaultTitleFont font.Face // default font for titles of text areas (e.g. item info tooltips); must be set by game
 	DefaultInfoFont  font.Face // similar size to default font, but more "clean" for showing information rather than things like NPC dialog
 
-	ButtonClickSfx     defs.SoundID = "" // if set, buttons will play this sfx when clicked
-	DefaultTextBlipSfx defs.SoundID = "" // if set, dialogs will play this on text writing
-	LockedSfx          defs.SoundID = "" // if set, this will play when a locked object is activated
-	DefaultHitSfx      defs.SoundID = "" // if set, used as fallback for entity hit sounds when no armor/shield HitSFX is defined
+	ButtonClickSfx     id.SoundID = "" // if set, buttons will play this sfx when clicked
+	DefaultTextBlipSfx id.SoundID = "" // if set, dialogs will play this on text writing
+	LockedSfx          id.SoundID = "" // if set, this will play when a locked object is activated
+	DefaultHitSfx      id.SoundID = "" // if set, used as fallback for entity hit sounds when no armor/shield HitSFX is defined
 
 	// default box used for simple tooltips (e.g. tooltips for tabs); must be set by game
 	// (this one is actually required as of now)
@@ -99,10 +96,10 @@ var (
 
 	// screens
 
-	DefaultLoadingScreen defs.ScreenID = "" // this needs to be set if you want load screens to show while maps are loading.
+	DefaultLoadingScreen id.ScreenID = "" // this needs to be set if you want load screens to show while maps are loading.
 
-	OpenContainerScreen defs.ScreenID = "" // screen to show when opening a container
-	LootNPCScreen       defs.ScreenID = "" // screen to show when looting a dead NPC
+	OpenContainerScreen id.ScreenID = "" // screen to show when opening a container
+	LootNPCScreen       id.ScreenID = "" // screen to show when looting a dead NPC
 
 	DefaultContainerGeneratorID string = ""
 

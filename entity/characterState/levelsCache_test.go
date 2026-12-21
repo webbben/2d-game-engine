@@ -24,7 +24,7 @@ func minimalDataman(t *testing.T) *datamanager.DataManager {
 		MiscRate:           1,
 		MiscWeight:         1,
 	})
-	dataman.ClassDefs.Load(defs.ClassDef{ID: testClassID, SkillCategories: map[defs.SkillID]defs.SkillCategory{}})
+	dataman.ClassDefs.Load(defs.ClassDef{ID: testClassID, SkillCategories: map[id.SkillID]defs.SkillCategory{}})
 	dataman.CultureDefs.Load(defs.CultureDef{
 		ID: testCultureID, DisplayName: "Test Culture", Description: "culture used by these tests",
 	})
@@ -41,7 +41,7 @@ func minimalDataman(t *testing.T) *datamanager.DataManager {
 const (
 	testCharDefID = id.CharacterDefID("test_char_def")
 	testClassID   = defs.ClassDefID("test_class")
-	testCultureID = defs.CultureID("test_culture")
+	testCultureID = id.CultureID("test_culture")
 )
 
 // A level-up must invalidate the resolved-levels cache.
@@ -54,8 +54,8 @@ const (
 func TestLevelUpInvalidatesCachedLevels(t *testing.T) {
 	const (
 		charID  = id.CharacterStateID("test_char")
-		skillID = defs.SkillID("BLUNT")
-		attrID  = defs.AttributeID("MARTIAL")
+		skillID = id.SkillID("BLUNT")
+		attrID  = id.AttributeID("MARTIAL")
 	)
 
 	dataman := minimalDataman(t)
@@ -66,9 +66,9 @@ func TestLevelUpInvalidatesCachedLevels(t *testing.T) {
 	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:             charID,
 		DefID:          testCharDefID,
-		BaseSkills:     map[defs.SkillID]int{skillID: 10},
-		BaseAttributes: map[defs.AttributeID]int{attrID: 30},
-		SkillXP:        map[defs.SkillID]int{skillID: 0},
+		BaseSkills:     map[id.SkillID]int{skillID: 10},
+		BaseAttributes: map[id.AttributeID]int{attrID: 30},
+		SkillXP:        map[id.SkillID]int{skillID: 0},
 	})
 
 	// prime the cache, exactly as the per-frame visibility path does
@@ -105,18 +105,18 @@ func TestLevelUpInvalidatesCachedLevels(t *testing.T) {
 func TestTraitChangeInvalidatesCachedLevels(t *testing.T) {
 	const (
 		charID  = id.CharacterStateID("trait_char")
-		skillID = defs.SkillID("BLUNT")
+		skillID = id.SkillID("BLUNT")
 	)
 
 	dataman := minimalDataman(t)
 	dataman.TraitDefs.Load(defs.Trait{
 		ID: "BRAVE", Name: "Brave", Description: "d",
-		SkillChanges: map[defs.SkillID]int{skillID: 15},
+		SkillChanges: map[id.SkillID]int{skillID: 15},
 	})
 	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:         charID,
 		DefID:      testCharDefID,
-		BaseSkills: map[defs.SkillID]int{skillID: 10},
+		BaseSkills: map[id.SkillID]int{skillID: 10},
 	})
 
 	skills, _ := GetSkillsAndAttributes(charID, dataman)
@@ -140,18 +140,18 @@ func TestTraitChangeInvalidatesCachedLevels(t *testing.T) {
 func TestCalculateSkillsAndAttributesBypassesTheCache(t *testing.T) {
 	const (
 		charID  = id.CharacterStateID("preview_char")
-		skillID = defs.SkillID("BLUNT")
+		skillID = id.SkillID("BLUNT")
 	)
 
 	dataman := minimalDataman(t)
 	dataman.TraitDefs.Load(defs.Trait{
 		ID: "BRAVE", Name: "Brave", Description: "d",
-		SkillChanges: map[defs.SkillID]int{skillID: 15},
+		SkillChanges: map[id.SkillID]int{skillID: 15},
 	})
 	dataman.CharacterStates.Load(&state.CharacterState{
 		ID:         charID,
 		DefID:      testCharDefID,
-		BaseSkills: map[defs.SkillID]int{skillID: 10},
+		BaseSkills: map[id.SkillID]int{skillID: 10},
 	})
 
 	// cache a traitless result first

@@ -103,7 +103,7 @@ func (mgmt *TaskMGMT) Update(n *NPC) {
 	// 4. otherwise, decide what to do next. Everyone else returns to the hourly schedule, or resumes a
 	//    task that was preempted earlier. The hourly schedule wins; a preempted task is only resumed
 	//    for NPCs that have no scheduled task for this hour.
-	hour := n.WorldCtx.GetCurrentGameTime().Hour
+	hour := n.WorldCtx.GetCurrentGameTime().Hour()
 	if taskDef, ok := mgmt.Schedule.Hourly[hour]; ok && taskDef.TaskID != "" {
 		mgmt.clearInterruptedTask()
 		mgmt.RunTask(taskDef, owner)

@@ -11,6 +11,7 @@ import (
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/display"
 	"github.com/webbben/2d-game-engine/internal/debug"
 	"github.com/webbben/2d-game-engine/internal/lights"
@@ -37,7 +38,7 @@ type Game struct {
 	gameStage      defs.GameStage
 
 	// just set here so it can be passed into World
-	PlayerMenuScreenID defs.ScreenID
+	PlayerMenuScreenID id.ScreenID
 
 	TransitionManager TransitionManager
 
@@ -199,7 +200,7 @@ func (g *Game) InitializeGameWorld(initTime clock.GameTime, ops defs.WorldInitOp
 	debug.ShowAllReports()
 }
 
-func (g *Game) SetMainMenu(scrID defs.ScreenID) {
+func (g *Game) SetMainMenu(scrID id.ScreenID) {
 	scr := g.ScreenManager.GetScreen(scrID)
 	g.MainMenu = scr
 	g.mainMenuViewer = screen.NewScreenViewer(scr, g.Dataman, g.EventBus, g.AudioManager, g.QuestManager, g, nil)

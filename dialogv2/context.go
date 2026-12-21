@@ -204,12 +204,12 @@ func (ctx DialogContext) RecordMiscDialogMemory(key string) {
 // RecordTimedMemory records a dialog memory key that will expire after the given number of in-game hours.
 func (ctx DialogContext) RecordTimedMemory(memoryKey string, hours int) {
 	if ctx.Profile.TimedMemory == nil {
-		ctx.Profile.TimedMemory = map[string]string{}
+		ctx.Profile.TimedMemory = make(map[string]clock.GameTime)
 	}
 	now := ctx.GetCurrentGameTime()
 	expiry := now
-	expiry.AddTime(hours)
-	ctx.Profile.TimedMemory[memoryKey] = string(expiry.GetTimestamp())
+	expiry.AddTime(clock.GameDuration(hours) * clock.Hour)
+	ctx.Profile.TimedMemory[memoryKey] = expiry
 }
 
 // HasMemory checks if a dialog memory key is remembered.
@@ -219,11 +219,10 @@ func (ctx DialogContext) HasMemory(key string) bool {
 	if ctx.Profile.Memory[key] {
 		return true
 	}
-	expiryStr, exists := ctx.Profile.TimedMemory[key]
+	expiry, exists := ctx.Profile.TimedMemory[key]
 	if !exists {
 		return false
 	}
-	expiry := clock.TimestampToGameTime(clock.GameTimestamp(expiryStr))
 	now := ctx.GetCurrentGameTime()
 	if !now.IsAfter(expiry) {
 		return true
@@ -254,7 +253,7 @@ func (ctx DialogContext) GetNPCFollowerLeader() (id.CharacterStateID, string) {
 	return charState.LeaderID, charState.FollowID
 }
 
-func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID defs.RoleID) bool {
+func (ctx DialogContext) CharacterHasRole(id id.CharacterStateID, roleID id.RoleID) bool {
 	charState := ctx.dataman.CharacterStates.Get(id)
 	return charState.Roles[roleID]
 }
@@ -293,13 +292,13 @@ func (ctx DialogContext) PlayerHasItem(itemID id.ItemID) bool {
 	return false
 }
 
-func (ctx DialogContext) GetPlayerSkillLevel(skillID defs.SkillID) int {
+func (ctx DialogContext) GetPlayerSkillLevel(skillID id.SkillID) int {
 	skills, _ := characterstate.GetSkillsAndAttributes(id.PlayerStateID, ctx.dataman)
 
 	return skills[skillID]
 }
 
-func (ctx DialogContext) GetPlayerAttributeLevel(attrID defs.AttributeID) int {
+func (ctx DialogContext) GetPlayerAttributeLevel(attrID id.AttributeID) int {
 	_, attrs := characterstate.GetSkillsAndAttributes(id.PlayerStateID, ctx.dataman)
 
 	return attrs[attrID]

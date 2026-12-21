@@ -73,7 +73,7 @@ func (g *Game) StartTimeLapse(newTime clock.GameTime) {
 	g.World.TimeLapse(newTime)
 }
 
-func (g *Game) ShowMiscScreen(scrID defs.ScreenID, params any) {
+func (g *Game) ShowMiscScreen(scrID id.ScreenID, params any) {
 	if g.World == nil {
 		panic("world was nil")
 	}

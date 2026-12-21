@@ -20,16 +20,15 @@ import (
 	"github.com/webbben/2d-game-engine/utils"
 )
 
-func GenerateUniquePlayerID(displayName string) defs.UniquePlayerID {
+func GenerateUniquePlayerID(displayName string) id.UniquePlayerID {
 	displayName = strings.TrimSpace(displayName)
 	displayName = strings.ReplaceAll(displayName, " ", "_")
-	id := fmt.Sprintf("%s_%s", displayName, utils.GenerateUUID()[:8])
-	playerID := defs.UniquePlayerID(id)
+	playerID := id.UniquePlayerID(fmt.Sprintf("%s_%s", displayName, utils.GenerateUUID()[:8]))
 	ValidateUniquePlayerID(playerID)
 	return playerID
 }
 
-func ValidateUniquePlayerID(uniquePlayerID defs.UniquePlayerID) {
+func ValidateUniquePlayerID(uniquePlayerID id.UniquePlayerID) {
 	s := string(uniquePlayerID)
 	if s == "" {
 		logz.Panicln("UniquePlayerID", "UniquePlayerID was empty! This should've been set at the start of a new game...")
@@ -46,11 +45,11 @@ func ValidateUniquePlayerID(uniquePlayerID defs.UniquePlayerID) {
 //
 // This allocates on every call. That's fine for the intended uses -- a decision made at a moment, like
 // whether to offer a surrender -- but a caller needing this every tick should cache the result
-func GetNetDrives(traits []defs.TraitID, dataman *datamanager.DataManager) map[defs.DriveID]int {
+func GetNetDrives(traits []id.TraitID, dataman *datamanager.DataManager) map[id.DriveID]int {
 	if dataman == nil {
 		panic("dataman was nil")
 	}
-	drives := make(map[defs.DriveID]int)
+	drives := make(map[id.DriveID]int)
 
 	for _, traitID := range traits {
 		trait := dataman.TraitDefs.Get(traitID)
@@ -529,9 +528,9 @@ func AddOpinionModifier(holder, subject id.CharacterStateID, mod defs.OpinionMod
 
 // GetCultureMods returns the net skill and attribute modifiers from a culture group and its individual culture.
 // The group carries the bulk of the mods; the culture def is an optional per-culture tweak.
-func GetCultureMods(cultureDef defs.CultureDef, cultureGroup defs.CultureGroupDef) (skillMods map[defs.SkillID]int, attrMods map[defs.AttributeID]int) {
-	skillMods = make(map[defs.SkillID]int)
-	attrMods = make(map[defs.AttributeID]int)
+func GetCultureMods(cultureDef defs.CultureDef, cultureGroup defs.CultureGroupDef) (skillMods map[id.SkillID]int, attrMods map[id.AttributeID]int) {
+	skillMods = make(map[id.SkillID]int)
+	attrMods = make(map[id.AttributeID]int)
 
 	// apply culture group mods first
 	for attrID, mod := range cultureGroup.AttrMods {
@@ -553,15 +552,15 @@ func GetCultureMods(cultureDef defs.CultureDef, cultureGroup defs.CultureGroupDe
 }
 
 // GetSkillsAndAttributes returns the net skills and attributes of a character. Utilizes caching, so its safe to call on hot paths.
-func GetSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanager.DataManager) (skills map[defs.SkillID]int, attrs map[defs.AttributeID]int) {
-	return dataman.ResolveCharacterLevels(charStateID, func() (map[defs.SkillID]int, map[defs.AttributeID]int) {
+func GetSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanager.DataManager) (skills map[id.SkillID]int, attrs map[id.AttributeID]int) {
+	return dataman.ResolveCharacterLevels(charStateID, func() (map[id.SkillID]int, map[id.AttributeID]int) {
 		return CalculateSkillsAndAttributes(charStateID, dataman)
 	})
 }
 
 // CalculateSkillsAndAttributes calculates net skills and attributes for a character, factoring everything in.
 // WARNING: This should not be called on a hot path; You should generally call GetSkillsAndAttributes instead, which incorporates caching.
-func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanager.DataManager) (skills map[defs.SkillID]int, attrs map[defs.AttributeID]int) {
+func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *datamanager.DataManager) (skills map[id.SkillID]int, attrs map[id.AttributeID]int) {
 	// get base skill levels
 	characterState := dataman.CharacterStates.Get(charStateID)
 
@@ -599,7 +598,7 @@ func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *data
 	return skillLevels, attrLevels
 }
 
-func AddSkillXP(charStateID id.CharacterStateID, skillID defs.SkillID, xp int, dataman *datamanager.DataManager, eventBus *pubsub.EventBus) {
+func AddSkillXP(charStateID id.CharacterStateID, skillID id.SkillID, xp int, dataman *datamanager.DataManager, eventBus *pubsub.EventBus) {
 	if xp <= 0 {
 		logz.Panic("xp was <= 0")
 	}
@@ -639,7 +638,7 @@ func AddSkillXP(charStateID id.CharacterStateID, skillID defs.SkillID, xp int, d
 
 	if charState.SkillXP == nil {
 		// just for backwards compatibility technically... but we should probably just create this in the constructor function for CharacterState
-		charState.SkillXP = make(map[defs.SkillID]int)
+		charState.SkillXP = make(map[id.SkillID]int)
 	}
 	charState.SkillXP[skillID] += xp
 	logz.Println("AddSkillXP", "current XP:", charState.SkillXP[skillID])
@@ -675,7 +674,7 @@ func AddSkillXP(charStateID id.CharacterStateID, skillID defs.SkillID, xp int, d
 
 	// record which skill have leveled up, so that we can determine which attributes are affected later on during character level up.
 	if charState.SkillLevelUps == nil {
-		charState.SkillLevelUps = make(map[defs.SkillID]int)
+		charState.SkillLevelUps = make(map[id.SkillID]int)
 	}
 	charState.SkillLevelUps[skillID] += 1
 

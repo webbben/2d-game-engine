@@ -14,7 +14,7 @@ type SneakXPGainContext struct {
 type StealthSystemCalc interface {
 	// SneakVisibilityMultiplier returns a multiplier [0, 1] applied to how visible this character is to NPCs,
 	// based on their sneak skill. The engine's base factors (view cone of NPC, distance, etc) are also applied.
-	SneakVisibilityMultiplier(charStateID id.CharacterStateID, attrs map[AttributeID]int, skills map[SkillID]int) float64
+	SneakVisibilityMultiplier(charStateID id.CharacterStateID, attrs map[id.AttributeID]int, skills map[id.SkillID]int) float64
 	// SneakXPGain returns how much XP (>= 0) and which skill gains it, for one sneaking tick.
-	SneakXPGain(ctx SneakXPGainContext) (skillID SkillID, xp int)
+	SneakXPGain(ctx SneakXPGainContext) (skillID id.SkillID, xp int)
 }

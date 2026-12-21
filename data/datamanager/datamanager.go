@@ -30,7 +30,8 @@ type DataManager struct {
 
 	ScenarioDefs Registry[defs.ScenarioID, defs.ScenarioDef]
 
-	ItemDefs Registry[id.ItemID, defs.ItemDef]
+	ItemDefs         Registry[id.ItemID, defs.ItemDef]
+	HarvestYieldDefs Registry[id.HarvestYieldID, defs.HarvestYieldDef]
 
 	ShopkeeperDefs      Registry[defs.ShopID, *defs.ShopkeeperDef]
 	ShopkeeperStates    Registry[defs.ShopID, *state.ShopkeeperState]
@@ -41,26 +42,26 @@ type DataManager struct {
 	NPCSchedules Registry[defs.ScheduleID, defs.ScheduleDef]
 
 	BodyPartDefs    Registry[defs.BodyPartID, defs.SelectedPartDef] // only for body "skin" parts (not for equipment, since those are part of item defs)
-	FootstepSFXDefs Registry[defs.FootstepSFXDefID, defs.FootstepSFXDef]
+	FootstepSFXDefs Registry[id.FootstepSFXDefID, defs.FootstepSFXDef]
 
 	CharacterDefs        Registry[id.CharacterDefID, defs.CharacterDef]
 	CharacterStates      Registry[id.CharacterStateID, *state.CharacterState]
 	characterLevelsCache map[id.CharacterStateID]*characterLevelsCache
 	CharacterGenerators  Registry[string, defs.CharacterGenerator]
 
-	AttributeDefs    Registry[defs.AttributeID, defs.AttributeDef]
-	SkillDefs        Registry[defs.SkillID, defs.SkillDef]
-	TraitDefs        Registry[defs.TraitID, defs.Trait]
+	AttributeDefs    Registry[id.AttributeID, defs.AttributeDef]
+	SkillDefs        Registry[id.SkillID, defs.SkillDef]
+	TraitDefs        Registry[id.TraitID, defs.Trait]
 	ClassDefs        Registry[defs.ClassDefID, defs.ClassDef]
-	CultureDefs      Registry[defs.CultureID, defs.CultureDef]
-	CultureGroupDefs Registry[defs.CultureGroupID, defs.CultureGroupDef]
+	CultureDefs      Registry[id.CultureID, defs.CultureDef]
+	CultureGroupDefs Registry[id.CultureGroupID, defs.CultureGroupDef]
 
-	DriveDefs Registry[defs.DriveID, defs.DriveDef]
+	DriveDefs Registry[id.DriveID, defs.DriveDef]
 }
 
 type characterLevelsCache struct {
-	skills map[defs.SkillID]int
-	attrs  map[defs.AttributeID]int
+	skills map[id.SkillID]int
+	attrs  map[id.AttributeID]int
 	dirty  bool
 }
 
@@ -81,6 +82,14 @@ func NewDataManager() *DataManager {
 	dataman.ScenarioDefs = NewRegistry("ScenarioDefs", func(sd defs.ScenarioDef) defs.ScenarioID { return sd.ID }, func(sd defs.ScenarioDef) error { return nil })
 
 	dataman.ItemDefs = NewRegistry("ItemDefs", func(v defs.ItemDef) id.ItemID { return v.ID }, func(v defs.ItemDef) error { v.Validate(); return nil })
+	dataman.HarvestYieldDefs = NewRegistry(
+		"HarvestYieldDefs",
+		func(hyd defs.HarvestYieldDef) id.HarvestYieldID { return hyd.ID },
+		func(hyd defs.HarvestYieldDef) error {
+			hyd.Validate()
+			return nil
+		},
+	)
 	dataman.ShopkeeperDefs = NewRegistry("ShopkeeperDefs", func(v *defs.ShopkeeperDef) defs.ShopID { return v.ID }, func(v *defs.ShopkeeperDef) error { return nil })
 	dataman.ShopkeeperStates = NewRegistry("ShopkeeperStates", func(v *state.ShopkeeperState) defs.ShopID { return v.ShopID }, func(v *state.ShopkeeperState) error { return nil })
 	dataman.DialogProfiles = NewRegistry("DialogProfiles", func(v *defs.DialogProfileDef) defs.DialogProfileID { return v.ProfileID }, func(v *defs.DialogProfileDef) error {
@@ -94,7 +103,7 @@ func NewDataManager() *DataManager {
 
 	dataman.NPCSchedules = NewRegistry("NPCSchedules", func(v defs.ScheduleDef) defs.ScheduleID { return v.ID }, func(v defs.ScheduleDef) error { v.Validate(); return nil })
 	dataman.BodyPartDefs = NewRegistry("BodyPartDefs", func(v defs.SelectedPartDef) defs.BodyPartID { return v.ID }, func(v defs.SelectedPartDef) error { return nil })
-	dataman.FootstepSFXDefs = NewRegistry("FootstepSFXDefs", func(v defs.FootstepSFXDef) defs.FootstepSFXDefID { return v.ID }, func(v defs.FootstepSFXDef) error { return nil })
+	dataman.FootstepSFXDefs = NewRegistry("FootstepSFXDefs", func(v defs.FootstepSFXDef) id.FootstepSFXDefID { return v.ID }, func(v defs.FootstepSFXDef) error { return nil })
 
 	dataman.CharacterDefs = NewRegistry("CharacterDefs", func(v defs.CharacterDef) id.CharacterDefID { return v.ID }, func(v defs.CharacterDef) error {
 		if v.Version != defs.CharacterDefVersion {
@@ -106,13 +115,13 @@ func NewDataManager() *DataManager {
 	dataman.CharacterStates = NewRegistry("CharacterStates", func(v *state.CharacterState) id.CharacterStateID { return v.ID }, func(v *state.CharacterState) error { return nil })
 	dataman.CharacterGenerators = NewRegistry("CharacterGenerators", func(v defs.CharacterGenerator) string { return v.ID }, func(v defs.CharacterGenerator) error { return nil })
 
-	dataman.AttributeDefs = NewRegistry("AttributeDefs", func(v defs.AttributeDef) defs.AttributeID { return v.ID }, func(v defs.AttributeDef) error { return nil })
-	dataman.SkillDefs = NewRegistry("SkillDefs", func(v defs.SkillDef) defs.SkillID { return v.ID }, func(v defs.SkillDef) error { return nil })
-	dataman.TraitDefs = NewRegistry("TraitDefs", func(v defs.Trait) defs.TraitID { return v.ID }, func(v defs.Trait) error { return nil })
+	dataman.AttributeDefs = NewRegistry("AttributeDefs", func(v defs.AttributeDef) id.AttributeID { return v.ID }, func(v defs.AttributeDef) error { return nil })
+	dataman.SkillDefs = NewRegistry("SkillDefs", func(v defs.SkillDef) id.SkillID { return v.ID }, func(v defs.SkillDef) error { return nil })
+	dataman.TraitDefs = NewRegistry("TraitDefs", func(v defs.Trait) id.TraitID { return v.ID }, func(v defs.Trait) error { return nil })
 	dataman.ClassDefs = NewRegistry("ClassDefs", func(v defs.ClassDef) defs.ClassDefID { return v.ID }, func(v defs.ClassDef) error { return nil })
-	dataman.CultureDefs = NewRegistry("CultureDefs", func(v defs.CultureDef) defs.CultureID { return v.ID }, func(v defs.CultureDef) error { return nil })
-	dataman.CultureGroupDefs = NewRegistry("CultureGroupDefs", func(v defs.CultureGroupDef) defs.CultureGroupID { return v.ID }, func(v defs.CultureGroupDef) error { return nil })
-	dataman.DriveDefs = NewRegistry("DriveDefs", func(v defs.DriveDef) defs.DriveID { return v.ID }, func(v defs.DriveDef) error { return nil })
+	dataman.CultureDefs = NewRegistry("CultureDefs", func(v defs.CultureDef) id.CultureID { return v.ID }, func(v defs.CultureDef) error { return nil })
+	dataman.CultureGroupDefs = NewRegistry("CultureGroupDefs", func(v defs.CultureGroupDef) id.CultureGroupID { return v.ID }, func(v defs.CultureGroupDef) error { return nil })
+	dataman.DriveDefs = NewRegistry("DriveDefs", func(v defs.DriveDef) id.DriveID { return v.ID }, func(v defs.DriveDef) error { return nil })
 
 	return &dataman
 }
@@ -128,8 +137,8 @@ func NewDataManager() *DataManager {
 // private copy should call CalculateSkillsAndAttributes instead.
 func (dataman *DataManager) ResolveCharacterLevels(
 	charID id.CharacterStateID,
-	recalculate func() (map[defs.SkillID]int, map[defs.AttributeID]int),
-) (skills map[defs.SkillID]int, attrs map[defs.AttributeID]int) {
+	recalculate func() (map[id.SkillID]int, map[id.AttributeID]int),
+) (skills map[id.SkillID]int, attrs map[id.AttributeID]int) {
 	if charID == "" {
 		logz.Panicln("Dataman", "tried to resolve character levels, but charID was empty")
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/config"
-	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/imgutil/rendering"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/mouse"
@@ -32,7 +32,7 @@ type Button struct {
 	flashFactor float32 // gets set when we want to flash the button
 	highlight   bool    // if set, the button will retain its highlight effect, as though being hovered over by the mouse
 
-	clickSfx defs.SoundID
+	clickSfx id.SoundID
 
 	audioman *audio.AudioManager
 }

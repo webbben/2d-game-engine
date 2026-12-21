@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/audio"
 	"github.com/webbben/2d-game-engine/book"
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
@@ -239,7 +240,7 @@ func NewActiveMap(
 
 	m.Camera.SetMapLimits(tiledMap.Width, tiledMap.Height)
 
-	m.daylightFader = lights.NewLightFader(defs.LightColor{1, 1, 1}, 0, 0.1, config.HourSpeed/20)
+	m.daylightFader = lights.NewLightFader(defs.LightColor{1, 1, 1}, 0, 0.1, clock.HourSpeed/20)
 	m.worldScene = ebiten.NewImage(display.SCREEN_WIDTH, display.SCREEN_HEIGHT)
 
 	// find all lights embedded in tiles
@@ -334,6 +335,8 @@ func (m *ActiveMap) buildLightIntensityGrid() {
 
 // OnHourChange just handles adjusting the lighting based on the current hour
 func (m *ActiveMap) OnHourChange(hour int, skipFade bool) {
+	m.processHarvestRegen()
+
 	newDaylight, darknessFactor := lights.CalculateDaylight(hour)
 	if skipFade {
 		m.daylightFader.SetCurrentColor(newDaylight)
@@ -343,6 +346,29 @@ func (m *ActiveMap) OnHourChange(hour int, skipFade bool) {
 	} else {
 		m.daylightFader.TargetColor = newDaylight
 		m.daylightFader.TargetDarknessFactor = darknessFactor
+	}
+}
+
+// processHarvestRegen flips any harvest states whose regen time has arrived,
+// and updates the matching active object so its visual swaps back. Regen that
+// happens while the map isn't loaded is handled when the object is loaded
+// (AddObjectToMap), so this only needs to cover the staying-on-the-map case.
+func (m *ActiveMap) processHarvestRegen() {
+	now := m.GetCurrentGameTime()
+	mapState := m.dataman.MapStates.Get(m.MapID)
+	for _, st := range mapState.HarvestObjects {
+		if !st.Harvested || st.NextRegen == nil || st.NextRegen.IsAfter(now) {
+			continue
+		}
+		st.Harvested = false
+		st.NextRegen = nil
+		for _, o := range m.Objects {
+			if o.Type == object.TypeHarvest && o.ID == st.ID {
+				o.SyncHarvestState(false)
+				break
+			}
+		}
+		logz.Println("processHarvestRegen", "harvest object regenerated:", st.ID, "mapID:", m.MapID)
 	}
 }
 
@@ -573,6 +599,32 @@ func (mi *ActiveMap) AddObjectToMap(obj tiled.Object, m tiled.Map) {
 			// an authored item with no state entry means the item was already taken and should no longer appear in this map
 			return
 		}
+	case object.TypeHarvest:
+		// find this harvest object's state entry, lazily creating it for maps
+		// that predate the harvest feature in an existing save.
+		var harvestState *state.HarvestState
+		for _, hs := range mapState.HarvestObjects {
+			if hs.ID == o.ID {
+				harvestState = hs
+				break
+			}
+		}
+		if harvestState == nil {
+			logz.Println("AddObjectToMap", "lazily creating harvest state for object", o.ID, "mapID:", mi.MapID)
+			harvestState = &state.HarvestState{ID: o.ID, Harvested: false, NextRegen: nil}
+			mapState.HarvestObjects = append(mapState.HarvestObjects, harvestState)
+		}
+		// process any regeneration that happened while the map wasn't loaded
+		now := mi.GetCurrentGameTime()
+		if harvestState.Harvested && harvestState.NextRegen != nil &&
+			!harvestState.NextRegen.IsAfter(now) {
+			harvestState.Harvested = false
+			harvestState.NextRegen = nil
+			logz.Println("AddObjectToMap", "harvest object regenerated while away:", o.ID, "mapID:", mi.MapID)
+		}
+		// sync the object's visual state from the map state, so a harvest
+		// taken in an earlier session renders correctly after a reload
+		o.SyncHarvestState(harvestState.Harvested)
 	}
 
 	// validate here, so that door stuff has been resolved
@@ -906,6 +958,12 @@ func (mi *ActiveMap) GetPlayerRect() model.Rect {
 	return mi.PlayerRef.Entity.CollisionRect()
 }
 
+// GetCurrentGameTime implements the WorldContext time capability: object logic
+// can read the current in-game time (e.g. harvest regeneration scheduling).
+func (mi *ActiveMap) GetCurrentGameTime() clock.GameTime {
+	return mi.gameCtx.GetCurrentGameTime()
+}
+
 // GetNearbyNPCs returns NPCs that are within the given (pixel/logical point) radius.
 // Note that radius is NOT tiles.
 func (mi *ActiveMap) GetNearbyNPCs(posX, posY, radius float64) []*npc.NPC {
@@ -1167,6 +1225,8 @@ func (mi *ActiveMap) HandleObjectUpdate(result object.ObjectUpdateResult, obj *o
 				"quantity": itemState.ItemState.Quantity,
 			},
 		})
+	case object.TypeHarvest:
+		mi.gameCtx.AddItem(result.HarvestItemID, result.HarvestItemQuantity)
 	}
 }
 

@@ -49,7 +49,7 @@ func (e RemoveItemEffect) Apply(ctx defs.WorldEffectContext) {
 }
 
 type AddRoleEffect struct {
-	RoleID defs.RoleID
+	RoleID id.RoleID
 }
 
 func (e AddRoleEffect) Apply(ctx defs.WorldEffectContext) {
@@ -57,7 +57,7 @@ func (e AddRoleEffect) Apply(ctx defs.WorldEffectContext) {
 }
 
 type RemoveRoleEffect struct {
-	RoleID defs.RoleID
+	RoleID id.RoleID
 }
 
 func (e RemoveRoleEffect) Apply(ctx defs.WorldEffectContext) {
@@ -94,19 +94,14 @@ func (e ScheduleFutureEventEffect) Apply(ctx defs.WorldEffectContext) {
 		currentTime := ctx.GetCurrentGameTime()
 		gt = &currentTime
 		if e.WaitDays != 0 {
-			gt.AddTime(24 * e.WaitDays)
+			gt.AddTime(clock.GameDuration(e.WaitDays) * clock.Day)
 			if e.UntilHour != nil {
-				gt.Hour = *e.UntilHour
+				gt.SetHourOfDay(*e.UntilHour)
 			}
 		} else if e.WaitHours != 0 {
-			gt.AddTime(e.WaitHours)
+			gt.AddTime(clock.GameDuration(e.WaitHours) * clock.Hour)
 		} else if e.UntilHour != nil {
-			if gt.Hour < *e.UntilHour {
-				gt.Hour = *e.UntilHour
-			} else {
-				gt.AddTime(24)
-				gt.Hour = *e.UntilHour
-			}
+			gt.ForwardToHour(*e.UntilHour)
 		} else {
 			logz.Println("ScheduleFutureEventEffect", e)
 			logz.Panicln("ScheduleFutureEventEffect", "time parameters for future event were invalid.")
@@ -130,7 +125,7 @@ func (e ScheduleFutureEventEffect) Apply(ctx defs.WorldEffectContext) {
 // StartCustomLoadScreenEffect causes a load screen (transition + execute load script) to occur in a dialog.
 // Using this effect will cause dialog to end.
 type StartCustomLoadScreenEffect struct {
-	TransitionScreenID              defs.ScreenID
+	TransitionScreenID              id.ScreenID
 	OpenTransition, CloseTransition defs.Transition
 	LoadFunction                    func(ctx defs.GameContext)
 }
@@ -224,7 +219,7 @@ func (e AddOpinionModEffect) Apply(ctx defs.WorldEffectContext) {
 			logz.Panicln("AddOpinionModEffect", "RelHours was set, but Mod also had an Until set... which one should we use?")
 		}
 		currentTime := ctx.GetCurrentGameTime()
-		currentTime.AddTime(e.RelHours)
+		currentTime.AddTime(clock.GameDuration(e.RelHours) * clock.Hour)
 		e.Mod.Until = &currentTime
 	}
 	ctx.AddOpinionModifier(e.Holder, e.Subject, e.Mod)
@@ -308,7 +303,7 @@ func (e DismissFollowerEffect) Apply(ctx defs.WorldEffectContext) {
 }
 
 type GainXPEffect struct {
-	SkillID defs.SkillID
+	SkillID id.SkillID
 	XP      int
 }
 

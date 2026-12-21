@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/webbben/2d-game-engine/audio"
-	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/tiled/properties"
@@ -13,39 +12,30 @@ import (
 type Door struct {
 	TargetMapID      id.MapID
 	TargetSpawnIndex int
-	openSoundID      defs.SoundID
+	openSoundID      id.SoundID
 	activateType     string // "click", "step"
 }
 
 func (obj *Object) loadDoorObject(props []properties.Property) {
-	doorTo := ""
-	var toSpawn int
-
-	for _, prop := range props {
-		switch prop.Name {
-		case properties.PropDoorTo:
-			doorTo = prop.GetStringValue()
-		case properties.PropDoorSpawnIndex:
-			toSpawn = prop.GetIntValue()
-		case properties.PropDoorActivate:
-			obj.Door.activateType = prop.GetStringValue()
-		case properties.PropSFX:
-			doorSound := prop.GetStringValue()
-			if doorSound == "" {
-				logz.Panicln("Door", "no door sound found (prop SFX). object:", obj.Name, obj.ID)
-			}
-			obj.Door.openSoundID = defs.SoundID(doorSound)
-		}
-	}
-
-	// if the door info is set in the props, then set it here. otherwise, it must be a generated map target,
-	// in which case this data is added after LoadObject is done.
-	if doorTo != "" {
+	doorTo, doorFound := properties.GetStringProperty(properties.PropDoorTo, props)
+	if doorFound && doorTo != "" {
+		// if the door info is set in the props, then set it here. otherwise, it must be a generated
+		// map target, in which case this data is added after LoadObject is done.
+		toSpawn, _ := properties.GetIntProperty(properties.PropDoorSpawnIndex, props)
 		obj.SetDoorTarget(id.MapID(doorTo), &toSpawn)
+	}
+	if activateType, found := properties.GetStringProperty(properties.PropDoorActivate, props); found {
+		obj.Door.activateType = activateType
+	}
+	if doorSound, found := properties.GetStringProperty(properties.PropSFX, props); found {
+		if doorSound == "" {
+			logz.Panicln("Door", "no door sound found (prop SFX). object:", obj.Name, obj.ID)
+		}
+		obj.Door.openSoundID = id.SoundID(doorSound)
 	}
 }
 
-func (obj Object) validateDoorObject() {
+func (obj *Object) validateDoorObject() {
 	// make sure required properties are defined
 	if obj.Door.TargetMapID == "" {
 		panic("door: no target map ID set. check Tiled object definition.")
