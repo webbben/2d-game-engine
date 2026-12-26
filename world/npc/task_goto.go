@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/webbben/2d-game-engine/data/defs"
-	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/data/model"
+	"github.com/webbben/2d-game-engine/logz"
 	"github.com/webbben/2d-game-engine/utils"
 )
 

@@ -59,7 +59,7 @@ func TestIsDeadOrDying(t *testing.T) {
 
 			got := IsDeadOrDying(charStateID, dataman)
 			if got != tt.want {
-				t.Errorf("IsDeadOrDying() = %v, want %v (dead=%v, health=%d)",
+				t.Errorf("IsDeadOrDying() = %v, want %v (dead=%v, health=%v)",
 					got, tt.want, charState.Dead, charState.Health)
 			}
 		})

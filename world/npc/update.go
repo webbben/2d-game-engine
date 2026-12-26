@@ -5,6 +5,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/webbben/2d-game-engine/data/defs"
+	characterstate "github.com/webbben/2d-game-engine/entity/characterState"
 	"github.com/webbben/2d-game-engine/logz"
 )
 
@@ -16,10 +17,6 @@ const (
 	SightBlockFactor float64 = 0
 )
 
-type debug struct {
-	lastDebugPrint time.Time
-}
-
 func (n *NPC) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 	if n.Entity == nil {
 		panic("tried to draw NPC that doesn't have an entity!")
@@ -30,19 +27,13 @@ func (n *NPC) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 	n.Entity.Draw(screen, n.ActiveMapCtx.GetOverlayManager(), offsetX, offsetY)
 }
 
+// Update is only called for active map NPCs
 func (n *NPC) Update() {
-	// if time.Since(n.debug.lastDebugPrint) > 10*time.Second {
-	// 	n.debug.lastDebugPrint = time.Now()
-	// 	logz.Println(string(n.ID()), "== DEBUG PRINT ==")
-	// 	logz.Println(string(n.ID()), "IsActive:", n.IsActive())
-	// 	if n.CurrentTask != nil {
-	// 		logz.Println(string(n.ID()), "Current Task:", n.CurrentTask.GetName())
-	// 		logz.Println(string(n.ID()), "Status:", n.CurrentTask.GetStatus())
-	// 	}
-	// }
-
 	n.npcUpdates()
 	n.Entity.Update()
+
+	gt := n.WorldCtx.GetCurrentGameTime()
+	characterstate.ProcessEntityEffects(n.CharacterStateRef, n.dataman, n.eventBus, gt)
 }
 
 func (mgmt *TaskMGMT) Update(n *NPC) {

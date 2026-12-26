@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/entity"
 	"github.com/webbben/2d-game-engine/internal/path_finding"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 )
 
 // followPathRequest carries the inputs for one background path computation. It is populated by the

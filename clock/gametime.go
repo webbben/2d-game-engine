@@ -8,9 +8,11 @@ import (
 	"github.com/webbben/2d-game-engine/utils"
 )
 
-// GameTime represents a single instant of in-game time, in terms of minutes since the epoch (epoch = 0)
-// A "minute" is the smallest unit of game time because game time is only meant to be used for scheduling NPC tasks,
-// scheduling future events, and other such things that don't require a high level of granularity.
+// GameTime represents a single instant of in-game time, in terms of SECONDS since the epoch (epoch = 0).
+// A "second" is the smallest unit of game time. It lines up roughly with a single update tick at the
+// default HourSpeed (one real-world minute per in-game hour), but it does not actually correlate to ticks,
+// so never assume 1 second = 1 tick. Game time is used for everything from NPC task scheduling and future
+// events down to smooth per-second effect application.
 type GameTime int64
 
 // GameDuration represents a duration of GameTime (in-game minutes)
@@ -19,15 +21,19 @@ type GameDuration int64
 // purposely not making these configurable because some things could get weird if we go away from the 24 hour clock
 // (like formatting AM and PM). Also, I can't really imagine a scenario where a game is gonna want to change these anyway.
 const (
-	MinutesPerHour               = 60
-	HoursPerDay                  = 24
-	HourSpeed      time.Duration = time.Minute
-	DaysPerWeek                  = 7
-	DaysPerSeason                = 30
-	SeasonsPerYear               = 4
+	SecondsPerMinute               = 60
+	MinutesPerHour                 = 60
+	HoursPerDay                    = 24
+	HourSpeed        time.Duration = time.Minute
+	DaysPerWeek                    = 7
+	DaysPerSeason                  = 30
+	SeasonsPerYear                 = 4
 
-	// Minute is the smallest unit of time
-	Minute GameDuration = 1
+	// Second is the smallest unit of time in the game, roughly lining up to 1 update tick (when HourSpeed is one real-world minute).
+	// **However**, it does not actually correlate to ticks, so don't assume 1 second = 1 tick.
+	Second GameDuration = 1
+	// Minute is effectively 1 real-world second (when HourSpeed is one real-world minute)
+	Minute GameDuration = Second * GameDuration(SecondsPerMinute)
 	Hour   GameDuration = Minute * GameDuration(MinutesPerHour)
 	Day    GameDuration = Hour * GameDuration(HoursPerDay)
 	Season GameDuration = Day * GameDuration(DaysPerSeason)
@@ -60,6 +66,11 @@ func NewGameTime(minute, hour, seasonDay, season, year int) GameTime {
 	gt.AddTime(GameDuration(year) * Year)
 
 	return gt
+}
+
+// Second returns the second value of the current minute.
+func (gt GameTime) Second() int {
+	return int(GameDuration(gt)/Second) % SecondsPerMinute
 }
 
 // Minute returns the minute **of the current hour**. E.g. at 10:25 AM, this returns 25.
@@ -97,12 +108,13 @@ func (gt GameTime) GetTimeString(formatAmPm bool) string {
 		// do AM/PM system with 12 hour clocks
 		hour := gt.Hour()
 		meridiem := "AM"
-		if hour > 12 {
+		if hour >= 12 {
+			// noon (12:xx) is PM; midnight (0:xx) is AM
 			meridiem = "PM"
-			hour -= 12
 		}
+		hour %= 12
 		if hour == 0 {
-			// midnight is 12 AM, not 0 o'clock
+			// midnight and noon are both 12 o'clock
 			hour = 12
 		}
 		return fmt.Sprintf("%v:%02d %s", hour, gt.Minute(), meridiem)
@@ -151,22 +163,17 @@ func (gt *GameTime) ForwardToHour(hour int) {
 	gt.SetHourOfDay(hour)
 }
 
-// Ceiling advances the gametime to the start of the next hour. If minutes are 0, nothing changes.
+// Ceiling advances the gametime to the start of the next hour. if at H:00:00, nothing changes
 func (gt *GameTime) Ceiling() {
-	minute := gt.Minute()
-	if minute == 0 {
+	into := GameDuration(*gt) % Hour
+	if into == 0 {
 		return
 	}
 	// round up to next hour
-	gt.AddTime(GameDuration(60-minute) * Minute)
+	gt.AddTime(Hour - into)
 }
 
-// Floor sets game time to the beginning of the current hour. If minutes are 0, nothing changes.
+// Floor sets game time to the beginning of the current hour. if at H:00:00, nothing changes
 func (gt *GameTime) Floor() {
-	minute := gt.Minute()
-	if minute == 0 {
-		return
-	}
-	// round minutes down to 0
-	*gt -= GameTime(minute) * GameTime(Minute)
+	*gt -= GameTime(GameDuration(*gt) % Hour)
 }

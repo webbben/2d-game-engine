@@ -27,10 +27,14 @@ import (
 
 const (
 	TimestampLayout string = "20060102150405"
+
+	// bump on any semantic change to save format, so that old save file versions can be properly identified
+	SaveFileVersion = 1
 )
 
 // SaveFile contains all the data that can be saved and loaded for an individual playthrough.
 type SaveFile struct {
+	Version  int // save file version at write time
 	SaveTime time.Time
 
 	// Player data that is only defined in the save file:
@@ -105,6 +109,7 @@ func SaveGame(
 	mapCoords model.Coords,
 ) (saveFilePath string) {
 	sf := SaveFile{
+		Version:         SaveFileVersion,
 		SaveTime:        time.Now(),
 		CurrentGameTime: gameTime,
 		CurrentMapID:    mapID,
@@ -226,6 +231,10 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 	// load JSON data into SaveFile
 	sf := loadSaveFileStruct(saveFilePath)
 
+	if sf.Version != SaveFileVersion {
+		logz.PanicCtx("LOADGAME", "save file version mismatch.", "expected:", SaveFileVersion, "got:", sf.Version)
+	}
+
 	// get world info
 	info.CurrentTime = sf.CurrentGameTime
 	info.CurrentMapID = sf.CurrentMapID
@@ -242,6 +251,12 @@ func LoadSave(saveFilePath string, dataman *datamanager.DataManager, questMgr *q
 
 	// states
 	for _, st := range sf.CharacterStates {
+		if st.AttributeDamage == nil {
+			st.AttributeDamage = make(map[id.AttributeID]float64)
+		}
+		if st.SkillDamage == nil {
+			st.SkillDamage = make(map[id.SkillID]float64)
+		}
 		dataman.CharacterStates.Load(&st)
 	}
 	for _, st := range sf.DialogProfileStates {

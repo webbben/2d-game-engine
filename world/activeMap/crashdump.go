@@ -36,8 +36,8 @@ type CrashEntitySnapshot struct {
 	Tile        model.Coords `json:"tile"`
 	X           float64      `json:"x"`
 	Y           float64      `json:"y"`
-	Health      int          `json:"health"`
-	MaxHealth   int          `json:"max_health"`
+	Health      float64      `json:"health"`
+	MaxHealth   float64      `json:"max_health"`
 	IsDead      bool         `json:"is_dead"`
 }
 
@@ -214,8 +214,8 @@ func crashDumpEntity(e *entity.Entity, cs *state.CharacterState) CrashEntitySnap
 	s.DisplayName = e.DisplayName()
 	s.X = e.X
 	s.Y = e.Y
-	s.Health = cs.Health
-	s.MaxHealth = cs.MaxHealth
+	s.Health = cs.GetHealth()
+	s.MaxHealth = cs.GetMaxHealth()
 	// TilePos depends on map dimensions via the entity's World, which isn't valid before load.
 	if e.Loaded {
 		s.Tile = e.TilePos()

@@ -1,6 +1,7 @@
 package defs
 
 import (
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/data/id"
 	"github.com/webbben/2d-game-engine/logz"
 )
@@ -119,4 +120,44 @@ func (cg CharacterGenerator) Validate() {
 	if len(cg.CharacterDefIDs) == 0 {
 		panic("no character def IDs set")
 	}
+}
+
+type StackPolicy uint8
+
+const (
+	StackRefresh StackPolicy = iota // replace existing instance(s), restart duration
+	StackAdd                        // append another independent instance (two +10 = +20)
+	StackKeep                       // no-op if already active - curses/status ("you are already cursed")
+)
+
+type EffectMod struct {
+	SkillMods  map[id.SkillID]int
+	AttrMods   map[id.AttributeID]int
+	HealthMod  int
+	StaminaMod int
+}
+
+// EntityEffectPayload defines what an effect can perform on an entity.
+// This is what manipulates the "levers and knobs" of the game engine.
+type EntityEffectPayload struct {
+	// modifications that are persistent and per-second; they compound per-second and outlive the effect's duration.
+	// "Restore" and "Damage" effects.
+	PersistentMod EffectMod
+	// temporary mods that disappear when the effect expires; they do **not** compound, and are constant throughout the effect's duration.
+	// "Fortify" and "Drain" effects.
+	TemporaryMod EffectMod
+
+	// TODO: planning to implement the following, but we can do it later on
+	// Flags     []EntityEffectFlag
+	// Visuals []EntityVisualEffect
+}
+
+// An EntityEffect is something that can alter an entity's status, attributes, appearance, etc.
+// These changes are produced via a payload that the game engine can interpret. These are generally "magic" effects.
+type EntityEffect interface {
+	GetID() id.EntityEffectID
+	GetPayload() EntityEffectPayload
+	GetStackPolicy() StackPolicy
+	GetDuration() *clock.GameDuration // if returns nil, this effect never expires or wears off on its own
+	Describe() string
 }

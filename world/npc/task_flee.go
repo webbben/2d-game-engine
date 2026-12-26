@@ -7,10 +7,10 @@ import (
 
 	"github.com/webbben/2d-game-engine/config"
 	"github.com/webbben/2d-game-engine/data/defs"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/entity"
 	"github.com/webbben/2d-game-engine/internal/path_finding"
 	"github.com/webbben/2d-game-engine/logz"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/utils"
 )
 
@@ -296,7 +296,7 @@ func (t *FleeTask) Update() {
 	if t.IsDone() {
 		return
 	}
-	if t.Owner.CharacterStateRef.Health <= 0 {
+	if t.Owner.CharacterStateRef.GetHealth() <= 0 {
 		t.Finish(TaskResult{Status: ResultAborted, Reason: "dead"})
 		return
 	}
@@ -308,7 +308,7 @@ func (t *FleeTask) Update() {
 	// Last legs: try to end this by giving ourselves up rather than keep running. One-shot -- once
 	// offered, we've spent it whether the player accepted or not.
 	if !t.Owner.surrenderOfferSpent {
-		if cs := t.Owner.CharacterStateRef; float64(cs.Health) <= float64(cs.MaxHealth)*config.NearDeathHealthPercent {
+		if cs := t.Owner.CharacterStateRef; float64(cs.GetHealth()) <= float64(cs.GetMaxHealth())*config.NearDeathHealthPercent {
 			// Surrender names a single person, so hand over whoever's closest. stillWorthFleeing already
 			// guaranteed there's at least one threat, so this can't come back empty in practice.
 			_, nearest := t.collectThreats()

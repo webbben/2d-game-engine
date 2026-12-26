@@ -95,7 +95,6 @@ type ActiveMapContext interface {
 type NPC struct {
 	// === Map-specific things ===
 
-	debug debug
 	// The entity is basically the NPC's "controller" for an in-game map. It is used to move the character around, check its vitals, etc.
 	Entity *entity.Entity
 

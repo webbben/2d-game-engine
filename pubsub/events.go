@@ -72,6 +72,24 @@ const (
 	EventSkillLevelUp defs.EventType = "skill_level_up" // data: "struct" (pubsub.SkillLevelUpEventData)
 	EventLevelUpReady defs.EventType = "level_up_ready" // data: "charID" (string/charStateID)
 
+	// Entity Effects
+
+	// data:
+	// 	- "charID": string/charStateID
+	// 	- "effectID": string/effectID
+	// 	- "sourceID": string
+	// 	- "sourceName": string
+	// 	- "description": string
+	EventEntityEffectExpired defs.EventType = "entity_effect_expired"
+
+	// data:
+	// 	- "charID": string/charStateID
+	// 	- "effectID": string/effectID
+	// 	- "sourceID": string
+	// 	- "sourceName": string
+	// 	- "description": string
+	EventEntityEffectApplied defs.EventType = "entity_effect_applied"
+
 	// Entity Interactions
 
 	// data:

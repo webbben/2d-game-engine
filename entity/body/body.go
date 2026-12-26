@@ -405,8 +405,8 @@ func newEntityBodySet(
 		stagingImg:         ebiten.NewImage(config.TileSize*stagingImageTileWidth, config.TileSize*stagingImageTileHeight),
 
 		// defaults - a standard 16x32 px human shape, drawn centred in a 48x64 body tile
-		width:     16,
-		height:    32,
+		width:  16,
+		height: 32,
 		// the anchor is the top-left corner of the content's bottom tile: bodyContentOffset in
 		// from the canvas edges, plus one tile down
 		anchorPos: model.Vec2{X: bodyContentOffsetX, Y: bodyContentOffsetY + config.TileSize},
@@ -790,8 +790,8 @@ type PartDefParams struct {
 
 	CropHairToHead bool
 
-	SpearIdlePose bool          // weapon-specific: holding this weapon changes the idle arm pose (bent weapon arm)
-	AnchorTile     *model.Vec2 // weapon-specific: where the character stands in this part's canvas, as a 16px tile coordinate. nil means the default (tile 1,2).
+	SpearIdlePose bool        // weapon-specific: holding this weapon changes the idle arm pose (bent weapon arm)
+	AnchorTile    *model.Vec2 // weapon-specific: where the character stands in this part's canvas, as a 16px tile coordinate. nil means the default (tile 1,2).
 }
 
 // NewPartDef creates a new SelectedPartDef, which essentially defines a specific body part's animations, visuals, etc.

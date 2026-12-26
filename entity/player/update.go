@@ -33,7 +33,8 @@ func (p Player) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
 }
 
 func (p *Player) Update(blockPlayerChanges bool) {
-	// TODO: ensure all input processing is gated by ebiten.IsFocused
+	// ensure all input processing is gated by ebiten.IsFocused, so that key presses don't do things while the user is
+	// away from the game window
 	if ebiten.IsFocused() {
 		if !blockPlayerChanges && p.handleMovement() {
 			p.LastUserInput = time.Now()
@@ -46,6 +47,8 @@ func (p *Player) Update(blockPlayerChanges bool) {
 
 	p.Entity.Update()
 	p.updateSneakXP()
+
+	characterstate.ProcessEntityEffects(p.CharacterStateRef, p.dataman, p.eventBus, p.World.GetCurrentGameTime())
 }
 
 func (p *Player) updateSneakXP() {

@@ -220,8 +220,8 @@ type CombatProfile struct {
 	Drives map[id.DriveID]int
 
 	// Health and MaxHealth are current; only MaxHealth is fixed for the engagement.
-	Health    int
-	MaxHealth int
+	Health    float64
+	MaxHealth float64
 
 	// Fleeing reports whether this combatant is currently running from the fight. Unlike everything
 	// else here this is live state, so it's refreshed on every read rather than resolved once.

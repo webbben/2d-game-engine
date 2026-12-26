@@ -98,6 +98,7 @@ type WorldEffectContext interface {
 	RemoveGold(amount int)
 	AddItem(itemID id.ItemID, quantity int)
 	RemoveItem(itemID id.ItemID, quantity int)
+	ConsumeItem(itemID id.ItemID)
 	DropItemOnGround(itemID id.ItemID, quantity int, durability float64)
 	AddRole(roleID id.RoleID)
 	RemoveRole(roleID id.RoleID)

@@ -342,7 +342,7 @@ func (m *ActiveMap) EntityDebugInfo(sb *strings.Builder) {
 			n.Entity.TilePos().Y,
 			n.Entity.X,
 			n.Entity.Y,
-			n.CharacterStateRef.Health,
+			n.CharacterStateRef.GetHealth(),
 			currentTask,
 		)
 	}

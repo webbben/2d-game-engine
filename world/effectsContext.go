@@ -1,6 +1,8 @@
 package world
 
 import (
+	"fmt"
+	"slices"
 	"time"
 
 	"github.com/webbben/2d-game-engine/clock"
@@ -475,6 +477,97 @@ func (w *World) RemoveItem(itemID id.ItemID, quantity int) {
 	if !succ {
 		logz.PanicCtx("RemoveItem", "failed to remove item:", itemID, quantity)
 	}
+}
+
+func (w *World) ConsumeItem(itemID id.ItemID) {
+	itemDef := w.Dataman.ItemDefs.Get(itemID)
+	if itemDef.Type != defs.TypeConsumable {
+		logz.PanicCtx("ConsumeItem", "item was the wrong type:", itemDef.Type)
+	}
+	if len(itemDef.ConsumeEffects) == 0 {
+		logz.PanicCtx("ConsumeItem", "item had no consume effects", itemID)
+	}
+
+	for _, effect := range itemDef.ConsumeEffects {
+		w.ApplyEntityEffect(id.PlayerStateID, effect, fmt.Sprintf("item:%s", itemID), itemDef.Name)
+	}
+}
+
+func (w *World) ApplyEntityEffect(target id.CharacterStateID, effect defs.EntityEffect, sourceID string, sourceName string) {
+	var expiry *clock.GameTime = nil
+	duration := effect.GetDuration()
+	if duration != nil {
+		futureTime := w.Clock.GetFutureGameTime(*duration)
+		expiry = &futureTime
+	}
+	effectID := effect.GetID()
+
+	effectState := state.EntityEffectState{
+		EffectID:    effectID,
+		SourceID:    sourceID,
+		SourceName:  sourceName,
+		ExpiresAt:   expiry,
+		Payload:     effect.GetPayload(),
+		Description: effect.Describe(),
+
+		ActiveEffectMods: state.ActiveEffectMods{
+			TempSkillMods:    make(map[id.SkillID]int),
+			TempAttrMods:     make(map[id.AttributeID]int),
+			PersSkillApplied: make(map[id.SkillID]float64),
+			PersAttrApplied:  make(map[id.AttributeID]float64),
+		},
+	}
+
+	// initialize temporary mods - the persistent ones are applied per second elsewhere
+	for skillID, mod := range effectState.Payload.TemporaryMod.SkillMods {
+		effectState.ActiveEffectMods.TempSkillMods[skillID] += mod
+	}
+	for attrID, mod := range effectState.Payload.TemporaryMod.AttrMods {
+		effectState.ActiveEffectMods.TempAttrMods[attrID] += mod
+	}
+
+	charState := w.Dataman.CharacterStates.Get(target)
+
+	// before adding to active effects, enforce stack policy
+	add := false
+	switch effect.GetStackPolicy() {
+	case defs.StackAdd:
+		add = true
+	case defs.StackKeep:
+		if !slices.ContainsFunc(charState.ActiveEffects, func(e *state.EntityEffectState) bool {
+			return e.EffectID == effectID
+		}) {
+			// no existing effect ID match; so add it
+			add = true
+		}
+	case defs.StackRefresh:
+		// replace all existing effects of same ID with this one
+		charState.ActiveEffects = slices.DeleteFunc(charState.ActiveEffects, func(e *state.EntityEffectState) bool {
+			return e.EffectID == effectID
+		})
+		add = true
+	default:
+		logz.PanicCtx("ApplyEntityEffect", "unrecognized stack policy:", effect.GetStackPolicy())
+	}
+
+	if !add {
+		// no effect was updated or added, so this is a no-op
+		return
+	}
+
+	charState.ActiveEffects = append(charState.ActiveEffects, &effectState)
+	w.Dataman.MarkCharacterLevelsDirty(target)
+
+	w.EventBus.Publish(defs.Event{
+		Type: pubsub.EventEntityEffectApplied,
+		Data: map[string]any{
+			"charID":      target,
+			"effectID":    effectID,
+			"sourceID":    sourceID,
+			"sourceName":  sourceName,
+			"description": effect.Describe(),
+		},
+	})
 }
 
 func (w *World) GainXP(skillID id.SkillID, xp int) {

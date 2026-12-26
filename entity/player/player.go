@@ -3,12 +3,13 @@ package player
 import (
 	"time"
 
+	"github.com/webbben/2d-game-engine/clock"
 	"github.com/webbben/2d-game-engine/data/datamanager"
 	"github.com/webbben/2d-game-engine/data/defs"
 	"github.com/webbben/2d-game-engine/data/id"
+	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/data/state"
 	"github.com/webbben/2d-game-engine/entity"
-	"github.com/webbben/2d-game-engine/data/model"
 	"github.com/webbben/2d-game-engine/object"
 	"github.com/webbben/2d-game-engine/pubsub"
 	"github.com/webbben/2d-game-engine/ui/overlay"
@@ -43,6 +44,7 @@ func (p Player) GetPlayerInfo() defs.PlayerInfo {
 }
 
 type WorldContext interface {
+	GetCurrentGameTime() clock.GameTime
 	GetOverlayManager() *overlay.OverlayManager
 	TogglePlayerMenu()
 	GetNearbyNPCs(x, y, radius float64) []*npc.NPC

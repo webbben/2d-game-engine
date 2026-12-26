@@ -11,8 +11,8 @@ type Clock struct {
 	mu          sync.RWMutex
 	currentTime GameTime
 
-	lastMinuteTick time.Time
-	minuteSpeed    time.Duration
+	lastSecondTick time.Time
+	secondSpeed    time.Duration
 }
 
 func (c *Clock) String() string {
@@ -36,13 +36,34 @@ func (c *Clock) GetTimeString(formatAmPm bool) string {
 	return c.currentTime.GetTimeString(formatAmPm)
 }
 
-// triggers a regular "tick" of the games clock, advancing the game time by the smallest unit (a minute).
+// triggers a regular "tick" of the games clock, advancing the game time by the smallest unit (a second).
 func (c *Clock) tickTock() {
-	c.lastMinuteTick = time.Now()
+	elapsed := time.Since(c.lastSecondTick)
+
+	if elapsed >= time.Second {
+		// updates to clock must have been paused for some time, so ignore this call
+		// and reset lastSecondTick so that normal time progress can resume without "skipping ahead"
+		c.lastSecondTick = time.Now()
+		return
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	c.currentTime.AddTime(Minute)
+	// since in-game "seconds" are close to the same amount of time per ebiten tick, we have to
+	// carefully calculate the "real" elapsed game-time seconds and make sure there are no rounding errors.
+
+	due := int(elapsed / c.secondSpeed)
+	if due <= 0 {
+		return // not a full game second yet; the remainder carries over
+	}
+
+	// Advance the anchor by exactly the time consumed - NOT time.Now().
+	// This is so sub-second remainders accumulate instead of being discarded.
+	// (Ticking at 17ms with secondSpeed 16.7ms; each call consumes 16.7ms, the 0.3 remainder builds up,
+	// and every ~5th call catches up 2 seconds. No long-run drift.)
+	c.lastSecondTick = c.lastSecondTick.Add(time.Duration(due) * c.secondSpeed)
+
+	c.currentTime.AddTime(GameDuration(due) * Second)
 }
 
 func (c *Clock) GetCurrentGameTime() GameTime {
@@ -90,7 +111,7 @@ func (c *Clock) SetDateAndTime(hour, minute, seasonDay, season, year int) {
 
 func NewClock(initTime GameTime) *Clock {
 	c := Clock{
-		minuteSpeed: HourSpeed / time.Duration(MinutesPerHour),
+		secondSpeed: HourSpeed / time.Duration(MinutesPerHour*SecondsPerMinute),
 	}
 
 	c.currentTime = initTime
@@ -100,7 +121,8 @@ func NewClock(initTime GameTime) *Clock {
 
 func (c *Clock) Update() (hourChanged bool) {
 	// update time
-	if time.Since(c.lastMinuteTick) < c.minuteSpeed {
+	elapsed := time.Since(c.lastSecondTick)
+	if elapsed < c.secondSpeed {
 		return false
 	}
 

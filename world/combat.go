@@ -74,8 +74,8 @@ func (w *World) CombatProfile(sessionID combat.CombatSessionID, charStateID id.C
 	fleeing := w.IsFleeing(charStateID)
 
 	if cached, ok := session.CachedProfile(charStateID); ok {
-		cached.Health = charState.Health
-		cached.MaxHealth = charState.MaxHealth
+		cached.Health = charState.GetHealth()
+		cached.MaxHealth = charState.GetMaxHealth()
 		cached.Fleeing = fleeing
 		session.StoreProfile(charStateID, cached)
 		return cached
@@ -91,8 +91,8 @@ func (w *World) CombatProfile(sessionID combat.CombatSessionID, charStateID id.C
 		SkillLevels:     maps.Clone(skills),
 		AttributeLevels: maps.Clone(attrs),
 		Drives:          maps.Clone(characterstate.GetNetDrives(charState.Traits, w.Dataman)),
-		Health:          charState.Health,
-		MaxHealth:       charState.MaxHealth,
+		Health:          charState.GetHealth(),
+		MaxHealth:       charState.GetMaxHealth(),
 		Fleeing:         fleeing,
 		// Snapshotted by the session at join, so empty means this character has no recorded reason to
 		// be fighting -- which is the normal case for the player.

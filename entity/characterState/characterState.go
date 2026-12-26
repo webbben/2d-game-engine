@@ -256,72 +256,6 @@ func CalculateCoins(value int) map[int]int {
 	return coins
 }
 
-// EquipItem equips a weapon, body armor, clothes, or other equipable items that go onto the entity's body or equipment slots
-// TODO: I don't think this is used anywhere... should we delete?
-func EquipItem(cs *state.CharacterState, i *state.ItemState, dataman *datamanager.DataManager) (success bool) {
-	if i == nil {
-		panic("item state was nil")
-	}
-	i.Validate()
-
-	itemDef := dataman.ItemDefs.Get(i.DefID)
-
-	if !itemDef.IsEquipable() {
-		logz.Println(cs.DisplayName, i.DefID)
-		logz.Panicln("CharacterState", "tried to equip an inequipable item")
-	}
-
-	switch itemDef.Type {
-	case defs.TypeHeadwear:
-		if cs.EquipedHeadwear != nil {
-			// already equiped; remove it and put it in a regular inventory slot
-			succ, _ := AddItemToInventory(cs, *cs.EquipedHeadwear, dataman)
-			if !succ {
-				return false
-			}
-		}
-		cs.EquipedHeadwear = i
-	case defs.TypeFootwear:
-		if cs.EquipedFootwear != nil {
-			succ, _ := AddItemToInventory(cs, *cs.EquipedFootwear, dataman)
-			if !succ {
-				return false
-			}
-		}
-		cs.EquipedFootwear = i
-	case defs.TypeBodywear:
-		if cs.EquipedBodywear != nil {
-			// already equiped; remove it and put it in a regular inventory slot
-			succ, _ := AddItemToInventory(cs, *cs.EquipedBodywear, dataman)
-			if !succ {
-				return false
-			}
-		}
-		cs.EquipedBodywear = i
-	case defs.TypeWeapon:
-		if cs.EquipedWeapon != nil {
-			succ, _ := AddItemToInventory(cs, *cs.EquipedWeapon, dataman)
-			if !succ {
-				return false
-			}
-		}
-		cs.EquipedWeapon = i
-	case defs.TypeAuxiliary:
-		if cs.EquipedAuxiliary != nil {
-			// already equiped; remove it and put it in a regular inventory slot
-			succ, _ := AddItemToInventory(cs, *cs.EquipedAuxiliary, dataman)
-			if !succ {
-				return false
-			}
-		}
-		cs.EquipedAuxiliary = i
-	default:
-		logz.Panicln(cs.DisplayName, "tried to equip item, but it's type didn't match in the switch statement... (this probably should be caught by the IsEquipable check)")
-	}
-
-	return true
-}
-
 func IsItemEquipped(itemID id.ItemID, charState state.CharacterState) bool {
 	if itemID == "" {
 		panic("itemID was empty")
@@ -595,6 +529,24 @@ func CalculateSkillsAndAttributes(charStateID id.CharacterStateID, dataman *data
 		}
 	}
 
+	// factor in active effects
+	for _, effect := range characterState.ActiveEffects {
+		for attrID, mod := range effect.ActiveEffectMods.TempAttrMods {
+			attrLevels[attrID] += mod
+		}
+		for skillID, mod := range effect.ActiveEffectMods.TempSkillMods {
+			skillLevels[skillID] += mod
+		}
+	}
+
+	// factor in damage to attributes and skills
+	for attrID, dmg := range characterState.AttributeDamage {
+		attrLevels[attrID] -= int(dmg)
+	}
+	for skillID, dmg := range characterState.SkillDamage {
+		skillLevels[skillID] -= int(dmg)
+	}
+
 	return skillLevels, attrLevels
 }
 
@@ -746,5 +698,109 @@ func IsDeadOrDying(charStateID id.CharacterStateID, dataman *datamanager.DataMan
 	}
 
 	charState := dataman.CharacterStates.Get(charStateID)
-	return charState.Dead || charState.Health <= 0
+	return charState.Dead || charState.GetHealth() <= 0
+}
+
+func ProcessEntityEffects(cs *state.CharacterState, dataman *datamanager.DataManager, eventBus *pubsub.EventBus, currentTime clock.GameTime) {
+	// this is for detecting if cached values for skills and attributes for this character need recalculating.
+	dirty := false
+
+	tempHealthMod := 0
+	tempStaminaMod := 0
+
+	// apply accumulation for per-second effects
+	for _, effect := range cs.ActiveEffects {
+		elapsed := clock.GameDuration(currentTime - effect.StartTime)
+
+		// clamp elapsed to effect's lifetime, to prevent over-applies in the following scenarios:
+		// - slow machine catch-up ticks push currentTime past ExpiresAt by a (gametime) second or two
+		// - timelapse (sleep/travel): the first tick after the lapse applies the effect's full remaining
+		//   lifetime total (bounded at rate x duration), then the expiry sweep below removes it. This is
+		//   deliberate Morrowind-style behavior: effects keep working while you rest - a poison you sleep
+		//   through deals its remaining damage on wake, and can kill you.
+		if effect.ExpiresAt != nil {
+			elapsed = min(elapsed, clock.GameDuration(*effect.ExpiresAt-effect.StartTime))
+		}
+
+		progress := float64(elapsed) / float64(clock.SecondsPerMinute)
+
+		// NOTE: currently, a GameTime "Minute" is roughly equivalent to a real world second.
+		// So, for an effect's "per second" rate, we apply it "per minute" in terms of GameTime.
+		for attrID, rate := range effect.Payload.PersistentMod.AttrMods {
+			target := float64(rate) * progress
+			if delta := target - effect.ActiveEffectMods.PersAttrApplied[attrID]; delta != 0 {
+				cs.AttributeDamage[attrID] = math.Max(0, cs.AttributeDamage[attrID]+delta)
+				effect.ActiveEffectMods.PersAttrApplied[attrID] = target
+				dirty = true
+			}
+		}
+
+		for skillID, rate := range effect.Payload.PersistentMod.SkillMods {
+			target := float64(rate) * progress
+			if delta := target - effect.ActiveEffectMods.PersSkillApplied[skillID]; delta != 0 {
+				cs.SkillDamage[skillID] = math.Max(0, cs.SkillDamage[skillID]+delta)
+				effect.ActiveEffectMods.PersSkillApplied[skillID] = target
+				dirty = true
+			}
+		}
+
+		if effect.Payload.PersistentMod.HealthMod != 0 {
+			target := float64(effect.Payload.PersistentMod.HealthMod) * progress
+			if delta := target - effect.ActiveEffectMods.PersHealthApplied; delta != 0 {
+				// No zero floor: stored health may go negative while a fortify effect
+				// holds the composed value (GetHealth) above zero - that negative is
+				// exactly what kills the character when the fortify expires.
+				// Cap restore effects at the composed max (base + temp mods), so healing
+				// while drained fills to the drained max; the stored value can never
+				// exceed the base max, so fortify headroom needs no clamping here.
+				cs.Health = math.Min(cs.Health-delta, cs.MaxHealth+cs.TempHealthMod)
+				effect.ActiveEffectMods.PersHealthApplied = target
+			}
+		}
+		if effect.Payload.PersistentMod.StaminaMod != 0 {
+			target := float64(effect.Payload.PersistentMod.StaminaMod) * progress
+			if delta := target - effect.ActiveEffectMods.PersStaminaApplied; delta != 0 {
+				// see the health branch above for the clamp rationale
+				cs.Stamina = math.Min(cs.Stamina-delta, cs.MaxStamina+cs.TempStaminaMod)
+				effect.ActiveEffectMods.PersStaminaApplied = target
+			}
+		}
+
+		// also get sum of any temporary mods to health and stamina, while we are iterating through these effects
+		// (note: we don't mark dirty for any change to health or stamina here)
+		tempHealthMod += effect.Payload.TemporaryMod.HealthMod
+		tempStaminaMod += effect.Payload.TemporaryMod.StaminaMod
+	}
+
+	cs.TempHealthMod = float64(tempHealthMod)
+	cs.TempStaminaMod = float64(tempStaminaMod)
+
+	// remove expired effects
+	// this is done after applying effects, so an effect expiring this tick lands it's final total first.
+	if len(cs.ActiveEffects) > 0 {
+		cs.ActiveEffects = slices.DeleteFunc(cs.ActiveEffects, func(effect *state.EntityEffectState) bool {
+			if effect.ExpiresAt == nil {
+				return false
+			}
+			if !effect.ExpiresAt.IsAfter(currentTime) {
+				dirty = true
+				eventBus.Publish(defs.Event{
+					Type: pubsub.EventEntityEffectExpired,
+					Data: map[string]any{
+						"charID":      cs.ID,
+						"effectID":    effect.EffectID,
+						"sourceID":    effect.SourceID,
+						"sourceName":  effect.SourceName,
+						"description": effect.Description,
+					},
+				})
+				return true
+			}
+			return false
+		})
+	}
+
+	if dirty {
+		dataman.MarkCharacterLevelsDirty(cs.ID)
+	}
 }

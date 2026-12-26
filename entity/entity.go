@@ -491,8 +491,8 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 		displayName = params.OverwriteDisplayName
 	}
 
-	maxHealth := dataman.LevelSysParams.CalculateMaxHealth(charDef.BaseAttributes)
-	maxStamina := dataman.LevelSysParams.CalculateMaxStamina(charDef.BaseAttributes)
+	maxHealth := float64(dataman.LevelSysParams.CalculateMaxHealth(charDef.BaseAttributes))
+	maxStamina := float64(dataman.LevelSysParams.CalculateMaxStamina(charDef.BaseAttributes))
 
 	charState := &state.CharacterState{
 		Temp:        params.Temp,
@@ -510,9 +510,11 @@ func CreateNewCharacterState(charDefID id.CharacterDefID, params NewCharacterSta
 
 		StandardInventory: *item.ConvertInitialInventoryDef(charDef.InitialInventory),
 
-		BaseAttributes: maps.Clone(charDef.BaseAttributes),
-		BaseSkills:     maps.Clone(charDef.BaseSkills),
-		Traits:         charDef.InitialTraits,
+		BaseAttributes:  maps.Clone(charDef.BaseAttributes),
+		BaseSkills:      maps.Clone(charDef.BaseSkills),
+		AttributeDamage: make(map[id.AttributeID]float64),
+		SkillDamage:     make(map[id.SkillID]float64),
+		Traits:          charDef.InitialTraits,
 
 		SkillXP:       make(map[id.SkillID]int),
 		SkillLevelUps: make(map[id.SkillID]int),

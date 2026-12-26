@@ -48,6 +48,14 @@ func (e RemoveItemEffect) Apply(ctx defs.WorldEffectContext) {
 	ctx.RemoveItem(e.ItemID, quantity)
 }
 
+type ConsumeItemEffect struct {
+	ItemID id.ItemID
+}
+
+func (e ConsumeItemEffect) Apply(ctx defs.WorldEffectContext) {
+	ctx.ConsumeItem(e.ItemID)
+}
+
 type AddRoleEffect struct {
 	RoleID id.RoleID
 }

@@ -92,7 +92,7 @@ func (e *Entity) Update() {
 		return
 	} else {
 		// detect if entity has died
-		if e.characterStateRef.Health <= 0 {
+		if e.characterStateRef.GetHealth() <= 0 {
 			e.Kill()
 			return
 		}
@@ -178,5 +178,5 @@ func (e *Entity) Kill() {
 // could be delayed by a tick depending on when entity.Update actually gets called. So, other logic that wants to check
 // if this entity is dead should check this function, and not just check the Dead property of character state ref.
 func (e Entity) IsDead() bool {
-	return e.characterStateRef.Health <= 0 || e.characterStateRef.Dead
+	return e.characterStateRef.Dead || e.characterStateRef.GetHealth() <= 0
 }

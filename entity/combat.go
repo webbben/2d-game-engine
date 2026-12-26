@@ -336,8 +336,7 @@ func (e *Entity) ReceiveAttack(attack AttackInfo) {
 
 	realDamage := attack.Damage
 	finalDamage := e.dataman.CombatSystemCalc.CalculateFinalDamage(realDamage, e.equippedArmorProtection)
-	// damage is applied to health and shown to the player as a whole number; the calculation itself stays in floats.
-	damageDealt := int(finalDamage)
+	damageDealt := float64(finalDamage)
 
 	eventInfo := map[string]any{
 		"attacker": attack.Attacker,
@@ -442,7 +441,6 @@ func (e *Entity) ReceiveAttack(attack AttackInfo) {
 	}
 
 	e.characterStateRef.Health -= damageDealt
-	logz.Println(string(e.ID()), "current health:", e.characterStateRef.Health)
 
 	e.Body.SetDamageFlicker(15)
 

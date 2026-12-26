@@ -74,8 +74,8 @@ type ItemDef struct {
 
 	// Effects
 
-	// consumable items can set an effect here. panics if item is not "consumable" type.
-	ConsumeEffect *EntityEffect
+	// consumable items set their effects here
+	ConsumeEffects []EntityEffect
 
 	EmitsLight *LightDef // if set, this light will be emitted if the item is equipped by an entity
 }
@@ -199,18 +199,4 @@ func (y HarvestYieldDef) GetYield() (int, id.ItemID) {
 	// between min and max, inclusive of both
 	quant := rand.Intn(y.QuantityMax-y.QuantityMin+1) + y.QuantityMin
 	return quant, y.ItemID
-}
-
-// EntityEffectContext contains functions for applying effects to a character.
-// Simple effects would be something like changing skills or attributes,
-// but in the future I might make an effect that could paralyze a character, for example.
-type EntityEffectContext interface {
-	ModSkill(target id.CharacterStateID, skillID id.SkillID, mod int)
-	ModAttribute(target id.CharacterStateID, attrID id.AttributeID, mod int)
-}
-
-// EntityEffect defines an effect that can be applied to a character.
-type EntityEffect interface {
-	Apply(target id.CharacterStateID, ctx EntityEffectContext)
-	GetID() id.EntityEffectID
 }
